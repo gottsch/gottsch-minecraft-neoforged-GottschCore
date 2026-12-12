@@ -2,7 +2,7 @@ package mod.gottsch.neo.gottschcore.mobset;
 
 import com.mojang.serialization.Codec;
 import com.mojang.serialization.codecs.RecordCodecBuilder;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 
 import java.util.List;
 
@@ -12,7 +12,7 @@ import java.util.List;
 public class MobSetData {
 
     // id of set
-    private final ResourceLocation id;
+    private final Identifier id;
     // category of set
     private final String category;
     // count of mobs. vanilla NumberProvider does not provide a CODEC,
@@ -24,7 +24,7 @@ public class MobSetData {
 
     // a Codec to parse this data from a JSON file.
     public static final Codec<MobSetData> CODEC = RecordCodecBuilder.create(instance -> instance.group(
-            ResourceLocation.CODEC.fieldOf("id").forGetter(MobSetData::getId),
+            Identifier.CODEC.fieldOf("id").forGetter(MobSetData::getId),
             Codec.STRING.fieldOf("category").forGetter(MobSetData::getCategory),
             MobCount.CODEC.fieldOf("count").forGetter(MobSetData::getCount),
             WeightedMob.CODEC.listOf().fieldOf("mobs").forGetter(MobSetData::getMobs),
@@ -32,14 +32,14 @@ public class MobSetData {
     ).apply(instance, MobSetData::new));
 
 
-    public MobSetData(ResourceLocation id, String category, int num, List<WeightedMob> mobs) {
+    public MobSetData(Identifier id, String category, int num, List<WeightedMob> mobs) {
         this(id, category, num, num, mobs, false);
     }
-    public MobSetData(ResourceLocation id, String category, int min, int max, List<WeightedMob> mobs, boolean replace) {
+    public MobSetData(Identifier id, String category, int min, int max, List<WeightedMob> mobs, boolean replace) {
         this(id, category, new MobCount(min, max), mobs, replace);
     }
 
-    public MobSetData(ResourceLocation id, String category, MobCount count, List<WeightedMob> mobs, boolean replace) {
+    public MobSetData(Identifier id, String category, MobCount count, List<WeightedMob> mobs, boolean replace) {
         this.id = id;
         this.category = category;
         this.count = count;
@@ -67,7 +67,7 @@ public class MobSetData {
         return mobWeights;
     }
 
-    public ResourceLocation getId() {
+    public Identifier getId() {
         return id;
     }
 

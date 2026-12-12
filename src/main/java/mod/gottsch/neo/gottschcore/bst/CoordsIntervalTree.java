@@ -1,12 +1,16 @@
 package mod.gottsch.neo.gottschcore.bst;
 
+import com.mojang.logging.LogUtils;
 import mod.gottsch.neo.gottschcore.GottschCore;
 import mod.gottsch.neo.gottschcore.spatial.Coords;
 import mod.gottsch.neo.gottschcore.spatial.ICoords;
 import net.minecraft.core.HolderLookup;
 import net.minecraft.nbt.CompoundTag;
-import net.minecraft.nbt.Tag;
-import net.neoforged.neoforge.common.util.INBTSerializable;
+import net.minecraft.util.ProblemReporter;
+import net.minecraft.world.level.storage.TagValueInput;
+import net.minecraft.world.level.storage.TagValueOutput;
+import net.neoforged.neoforge.common.util.ValueIOSerializable;
+import org.slf4j.Logger;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -249,10 +253,12 @@ public class CoordsIntervalTree<D> implements IIntervalTree<D> {
 	 * </ul>
 	 * </p>
 	 *
-	 * @param <D> payload type, must implement {@link INBTSerializable}
+	 * @param <D> payload type, must implement {@link ValueIOSerializable}. It is written to and read from its own
+	 *            compound (key {@code "data"}) on each node
 	 */
-	public static class NBTSerializer<D extends INBTSerializable<Tag>> {
+	public static class NBTSerializer<D extends ValueIOSerializable> {
 
+		private static final Logger LOGGER = LogUtils.getLogger();
 		private static final String START_KEY = "coords1";
 		private static final String END_KEY   = "coords2";
 		private static final String LEFT_KEY  = "left";
@@ -294,7 +300,11 @@ public class CoordsIntervalTree<D> implements IIntervalTree<D> {
 			}
 
 			if (interval.getData() != null) {
-				tag.put(DATA_KEY, interval.getData().serializeNBT(provider));
+				try (ProblemReporter.ScopedCollector reporter = new ProblemReporter.ScopedCollector(LOGGER)) {
+					TagValueOutput output = TagValueOutput.createWithContext(reporter, provider);
+					interval.getData().serialize(output);
+					tag.put(DATA_KEY, output.buildResult());
+				}
 			}
 			if (interval.getLeft() != null) {
 				CompoundTag leftNbt = new CompoundTag();
@@ -312,7 +322,7 @@ public class CoordsIntervalTree<D> implements IIntervalTree<D> {
 
 		public synchronized CoordsIntervalTree<D> load(CompoundTag tag, String tagName, HolderLookup.Provider provider) {
 			CoordsIntervalTree<D> tree = new CoordsIntervalTree<>();
-			CompoundTag rootNbt = tag.getCompound(tagName);
+			CompoundTag rootNbt = tag.getCompoundOrEmpty(tagName);
 			CoordsInterval<D> root = load(rootNbt, provider);
 			if (root != null && !root.isEmpty()) {
 				tree.setRoot(root);
@@ -326,25 +336,27 @@ public class CoordsIntervalTree<D> implements IIntervalTree<D> {
 			ICoords c1 = CoordsInterval.EMPTY.getCoords1();
 			ICoords c2 = CoordsInterval.EMPTY.getCoords2();
 			if (tag.contains(START_KEY)) {
-				c1 = Coords.EMPTY.load(tag.getCompound(START_KEY));
+				c1 = Coords.EMPTY.load(tag.getCompoundOrEmpty(START_KEY));
 			}
 			if (tag.contains(END_KEY)) {
-				c2 = Coords.EMPTY.load(tag.getCompound(END_KEY));
+				c2 = Coords.EMPTY.load(tag.getCompoundOrEmpty(END_KEY));
 			}
 			interval.setCoords1(c1);
 			interval.setCoords2(c2);
 
-			if (tag.contains(MIN_KEY)) interval.setMin(tag.getInt(MIN_KEY));
-			if (tag.contains(MAX_KEY)) interval.setMax(tag.getInt(MAX_KEY));
+			if (tag.contains(MIN_KEY)) tag.getInt(MIN_KEY).ifPresent(interval::setMin);
+			if (tag.contains(MAX_KEY)) tag.getInt(MAX_KEY).ifPresent(interval::setMax);
 
 			// Dimension: absent key → null → normalised to DEFAULT_DIMENSION at query time
 			if (tag.contains(DIM_KEY)) {
-				interval.setDimension(tag.getString(DIM_KEY));
+				tag.getString(DIM_KEY).ifPresent(interval::setDimension);
 			}
 
 			if (tag.contains(DATA_KEY) && dataSupplier != null) {
 				D data = dataSupplier.get();
-				data.deserializeNBT(provider, tag);
+				try (ProblemReporter.ScopedCollector reporter = new ProblemReporter.ScopedCollector(LOGGER)) {
+					data.deserialize(TagValueInput.create(reporter, provider, tag.getCompoundOrEmpty(DATA_KEY)));
+				}
 				interval.setData(data);
 			}
 

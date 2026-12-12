@@ -21,7 +21,7 @@ package mod.gottsch.neo.gottschcore.util;
 
 import net.minecraft.core.Holder;
 import net.minecraft.core.registries.BuiltInRegistries;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.level.biome.Biome;
 import net.minecraft.world.level.block.Block;
@@ -65,38 +65,38 @@ public class ModUtil {
 		return name != null && name.contains(":");
 	}
 
-	public static Optional<ResourceLocation> asLocation(String name) {
-		return hasDomain(name) ? Optional.of(ResourceLocation.parse(name)) : Optional.of(ResourceLocation.withDefaultNamespace(name));
+	public static Optional<Identifier> asLocation(String name) {
+		return hasDomain(name) ? Optional.of(Identifier.parse(name)) : Optional.of(Identifier.withDefaultNamespace(name));
 	}
 
-	public static ResourceLocation asLocation( String defaultNamespace, String name) {
-		return asLocation(name).orElse(ResourceLocation.fromNamespaceAndPath(defaultNamespace, name));
+	public static Identifier asLocation( String defaultNamespace, String name) {
+		return asLocation(name).orElse(Identifier.fromNamespaceAndPath(defaultNamespace, name));
 	}
 
 	/**
-	 * wrapper for vanilla ResourceLocation
+	 * wrapper for vanilla Identifier
 	 * @param name
 	 * @return
 	 */
-	public static ResourceLocation mcLocation(String name) {
-		return ResourceLocation.withDefaultNamespace(name);
+	public static Identifier mcLocation(String name) {
+		return Identifier.withDefaultNamespace(name);
 	}
 
-	public static ResourceLocation getName(Block block) {
+	public static Identifier getName(Block block) {
 		// don't bother checking optional - if it is empty, then the block isn't registered and this shouldn't run anyway.
-		ResourceLocation name = BuiltInRegistries.BLOCK.getResourceKey(block).get().location();
+		Identifier name = BuiltInRegistries.BLOCK.getResourceKey(block).get().identifier();
 		return name;
 	}
 
-	public static ResourceLocation getName(Item item) {
+	public static Identifier getName(Item item) {
 		// don't bother checking optional - if it is empty, then the block isn't registered and this shouldn't run anyway.
-		ResourceLocation name = BuiltInRegistries.ITEM.getResourceKey(item).get().location();
+		Identifier name = BuiltInRegistries.ITEM.getResourceKey(item).get().identifier();
 		return name;
 	}
 	
 
-	public static ResourceLocation getName(Holder<Biome> biome) {
-		return biome.unwrapKey().get().location();	
+	public static Identifier getName(Holder<Biome> biome) {
+		return biome.unwrapKey().get().identifier();	
 	}
 
 //	public static void setItemMaxStackSize(Item item, int size) {

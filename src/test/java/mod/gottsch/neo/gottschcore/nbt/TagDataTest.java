@@ -24,6 +24,7 @@ import net.minecraft.SharedConstants;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.StringTag;
 import net.minecraft.server.Bootstrap;
+import net.minecraft.core.component.DataComponentMap;
 import net.minecraft.core.component.DataComponents;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
@@ -58,9 +59,13 @@ class TagDataTest {
             Codec.STRING.flatXmap(DataResult::success, s -> DataResult.error(() -> "no")));
 
     @BeforeAll
+    @SuppressWarnings("deprecation")
     static void boot() {
         SharedConstants.tryDetectVersion();
         Bootstrap.bootStrap();
+        // Since 26.1 an item's components are bound when data packs load, which a unit test never does, and
+        // new ItemStack(...) throws "Components not bound yet" until they are.
+        Items.STICK.builtInRegistryHolder().bindComponents(DataComponentMap.EMPTY);
     }
 
     @Test
@@ -133,7 +138,7 @@ class TagDataTest {
         StackData.set(stack, NAME, "ring");
         StackData.remove(stack, NAME);
         assertTrue(stack.has(DataComponents.CUSTOM_DATA));
-        assertEquals(3, stack.get(DataComponents.CUSTOM_DATA).copyTag().getInt("Damage"));
+        assertEquals(3, stack.get(DataComponents.CUSTOM_DATA).copyTag().getIntOr("Damage", 0));
     }
 
     @Test

@@ -23,9 +23,9 @@ import mod.gottsch.neo.gottschcore.json.StrictCodecs;
 import com.mojang.serialization.codecs.RecordCodecBuilder;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
+import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.util.Mth;
 import net.minecraft.util.RandomSource;
-import net.minecraft.world.level.EmptyBlockGetter;
 import net.minecraft.world.level.ServerLevelAccessor;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
@@ -38,15 +38,14 @@ import net.minecraft.world.level.block.state.properties.BooleanProperty;
 import net.minecraft.world.level.block.state.properties.Half;
 import net.minecraft.world.level.block.state.properties.Property;
 import mod.gottsch.neo.gottschcore.GottschCore;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.Mob;
-import net.minecraft.world.entity.MobSpawnType;
+import net.minecraft.world.entity.EntitySpawnReason;
 import net.minecraft.world.level.levelgen.structure.BoundingBox;
 import net.minecraft.world.level.levelgen.structure.templatesystem.StructurePlaceSettings;
 import net.minecraft.world.level.levelgen.structure.templatesystem.StructureProcessor;
-import net.minecraft.world.level.levelgen.structure.templatesystem.StructureProcessorType;
 import net.minecraft.world.level.levelgen.structure.templatesystem.StructureTemplate;
 import net.neoforged.neoforge.event.EventHooks;
 
@@ -123,24 +122,21 @@ import java.util.function.Supplier;
  * so this only matters for jigsaw prefabs.)</p>
  *
  * <h2>Registering it</h2>
- * <p>Each consuming mod registers its own {@link StructureProcessorType} under its own
+ * <p>Each consuming mod registers its own codec as the processor type, under its own
  * namespace &mdash; this class deliberately does not register anything, for the same reason
  * {@link AgingProcessor} doesn't. Wire it up with {@link #codec(Supplier)}, which binds the
  * type the instances will report:</p>
  * <pre>
- * public static final DeferredHolder&lt;StructureProcessorType&lt;?&gt;, StructureProcessorType&lt;DecorationProcessor&gt;&gt; DECORATION =
- *         STRUCTURE_PROCESSORS.register("decoration", () -&gt; {
- *             MapCodec&lt;DecorationProcessor&gt; codec =
- *                     DecorationProcessor.codec(() -&gt; Registration.DECORATION.get());
- *             return () -&gt; codec;
- *         });
+ * public static final DeferredHolder&lt;MapCodec&lt;? extends StructureProcessor&gt;, MapCodec&lt;DecorationProcessor&gt;&gt; DECORATION =
+ *         STRUCTURE_PROCESSORS.register("decoration",
+ *                 () -&gt; DecorationProcessor.codec(() -&gt; Registration.DECORATION.get()));
  * </pre>
  * <p>See {@link AgingProcessor}'s class doc for why the codec is built inside the supplier
  * and why the type supplier has to qualify the field name.</p>
  *
  * @author Mark Gottschling on Jul 28, 2026
  */
-public class DecorationProcessor extends StructureProcessor implements LevelIndependentProcessor {
+public class DecorationProcessor implements StructureProcessor, LevelIndependentProcessor {
 
     /**
      * Per-behaviour salts on the position seed. Without them, two behaviours competing for
@@ -160,7 +156,7 @@ public class DecorationProcessor extends StructureProcessor implements LevelInde
      * Builds a codec whose instances report {@code type} as their processor type. See
      * the class doc for the registration idiom.
      */
-    public static MapCodec<DecorationProcessor> codec(Supplier<StructureProcessorType<?>> type) {
+    public static MapCodec<DecorationProcessor> codec(Supplier<MapCodec<? extends StructureProcessor>> type) {
         return RecordCodecBuilder.mapCodec(instance -> instance.group(
             StrictCodecs.strictOptionalFieldOf(DecorationRule.CODEC, "cobwebs", DecorationRule.NONE)
                     .forGetter(processor -> processor.cobwebs),
@@ -189,7 +185,7 @@ public class DecorationProcessor extends StructureProcessor implements LevelInde
     /** Keeps grown-mob rotation off every other position-seeded stream in this class. */
     private static final long SPAWN_YAW_SALT = 0x6C_0F_9A_11L;
 
-    private final Supplier<StructureProcessorType<?>> type;
+    private final Supplier<MapCodec<? extends StructureProcessor>> type;
     private final DecorationRule cobwebs;
     private final DecorationRule cornerCobwebs;
     private final WallGrowthRule wallGrowth;
@@ -205,7 +201,7 @@ public class DecorationProcessor extends StructureProcessor implements LevelInde
      * consumer that builds one directly. This class is shared by several mods and its codec has
      * always been the intended entry point, but tests in particular construct it by hand.
      */
-    public DecorationProcessor(Supplier<StructureProcessorType<?>> type,
+    public DecorationProcessor(Supplier<MapCodec<? extends StructureProcessor>> type,
                                DecorationRule cobwebs, WallGrowthRule wallGrowth, BlockMatch dirt,
                                DecorationRule floorGrowth, DecorationRule hangingGrowth,
                                DecorationRule underwaterGrowth, DecorationRule floatingGrowth,
@@ -214,7 +210,7 @@ public class DecorationProcessor extends StructureProcessor implements LevelInde
                 underwaterGrowth, floatingGrowth, unsupported);
     }
 
-    public DecorationProcessor(Supplier<StructureProcessorType<?>> type,
+    public DecorationProcessor(Supplier<MapCodec<? extends StructureProcessor>> type,
                                DecorationRule cobwebs, DecorationRule cornerCobwebs,
                                WallGrowthRule wallGrowth, BlockMatch dirt,
                                DecorationRule floorGrowth, DecorationRule hangingGrowth,
@@ -266,7 +262,7 @@ public class DecorationProcessor extends StructureProcessor implements LevelInde
         Map<BlockPos, Block> growth = new HashMap<>();
         // Cells that grew an ENTITY rather than a block. Those cells stay air; the mobs are spawned
         // at the end of this method, where the chunk clip is known.
-        Map<BlockPos, ResourceLocation> spawns = new HashMap<>();
+        Map<BlockPos, Identifier> spawns = new HashMap<>();
 
         for (StructureTemplate.StructureBlockInfo info : processedBlocks) {
             BlockPos blockPos = info.pos();
@@ -417,8 +413,8 @@ public class DecorationProcessor extends StructureProcessor implements LevelInde
      * this doesn't have to rely on that.)</p>
      */
     private static Direction facingOf(BlockState state) {
-        for (Map.Entry<Property<?>, Comparable<?>> entry : state.getValues().entrySet()) {
-            if (entry.getKey().getName().equals("facing") && entry.getValue() instanceof Direction facing) {
+        for (Property<?> property : state.getProperties()) {
+            if (property.getName().equals("facing") && state.getValue(property) instanceof Direction facing) {
                 return facing;
             }
         }
@@ -441,7 +437,7 @@ public class DecorationProcessor extends StructureProcessor implements LevelInde
      */
     private void growInto(BlockPos target, DecorationRule rule, long salt,
                           Map<BlockPos, BlockState> byPos, Map<BlockPos, BlockState> replacements,
-                          Map<BlockPos, ResourceLocation> spawns) {
+                          Map<BlockPos, Identifier> spawns) {
         if (!rule.isActive() || replacements.containsKey(target) || spawns.containsKey(target)) {
             return;
         }
@@ -798,11 +794,11 @@ public class DecorationProcessor extends StructureProcessor implements LevelInde
      * that fallback harmless instead of illegal.</p>
      */
     private static boolean isFullCube(BlockState state) {
-        return state.isSolidRender(EmptyBlockGetter.INSTANCE, BlockPos.ZERO);
+        return state.isSolidRender();
     }
 
     @Override
-    protected StructureProcessorType<?> getType() {
+    public MapCodec<? extends StructureProcessor> codec() {
         return type.get();
     }
 
@@ -831,18 +827,18 @@ public class DecorationProcessor extends StructureProcessor implements LevelInde
      * <p>An unresolvable entity id warns and is skipped, matching {@link BlockIds}'
      * degrade-don't-abort convention: losing one mob is not worth killing a chunk over.</p>
      */
-    private void spawnGrown(ServerLevelAccessor level, Map<BlockPos, ResourceLocation> spawns,
+    private void spawnGrown(ServerLevelAccessor level, Map<BlockPos, Identifier> spawns,
                             StructurePlaceSettings settings) {
         if (spawns.isEmpty()) {
             return;
         }
         BoundingBox box = settings.getBoundingBox();
-        for (Map.Entry<BlockPos, ResourceLocation> spawn : spawns.entrySet()) {
+        for (Map.Entry<BlockPos, Identifier> spawn : spawns.entrySet()) {
             BlockPos pos = spawn.getKey();
             if (box != null && !box.isInside(pos)) {
                 continue;   // another chunk's placement owns this one
             }
-            EntityType<?> type = EntityType.byString(spawn.getValue().toString()).orElse(null);
+            EntityType<?> type = BuiltInRegistries.ENTITY_TYPE.getOptional(spawn.getValue()).orElse(null);
             if (type == null) {
                 GottschCore.LOGGER.warn(
                         "growth names the entity '{}', which is not registered; nothing was spawned"
@@ -850,14 +846,17 @@ public class DecorationProcessor extends StructureProcessor implements LevelInde
                         spawn.getValue(), pos.toShortString());
                 continue;
             }
-            Entity entity = type.create(level.getLevel());
+            if (!type.canSpawn(level.getLevel())) {
+                continue;   // a monster in Peaceful, or a disabled feature flag: create() would return null
+            }
+            Entity entity = type.create(level.getLevel(), EntitySpawnReason.STRUCTURE);
             if (entity == null) {
                 GottschCore.LOGGER.warn("entity type '{}' would not construct at {}",
                         spawn.getValue(), pos.toShortString());
                 continue;
             }
             RandomSource random = RandomSource.create(Mth.getSeed(pos) ^ SPAWN_YAW_SALT);
-            entity.moveTo(pos.getX() + 0.5D, pos.getY(), pos.getZ() + 0.5D,
+            entity.snapTo(pos.getX() + 0.5D, pos.getY(), pos.getZ() + 0.5D,
                     random.nextFloat() * 360.0F, 0.0F);
             if (entity instanceof Mob mob) {
                 // Without this a mob arrives half-built: vanilla's difficulty setup and any
@@ -865,7 +864,7 @@ public class DecorationProcessor extends StructureProcessor implements LevelInde
                 // Through EventHooks so FinalizeSpawnEvent fires, as NeoForge asks of mods; its
                 // return value says nothing about whether the mob spawns (see SpawnUtil).
                 EventHooks.finalizeMobSpawn(mob, level, level.getCurrentDifficultyAt(pos),
-                        MobSpawnType.STRUCTURE, null);
+                        EntitySpawnReason.STRUCTURE, null);
             }
             level.addFreshEntity(entity);
         }

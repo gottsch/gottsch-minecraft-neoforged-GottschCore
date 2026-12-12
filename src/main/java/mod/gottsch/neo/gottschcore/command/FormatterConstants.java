@@ -89,8 +89,8 @@ public final class FormatterConstants {
      */
     public static Component clickable(String text, String command, Component hover) {
         return Component.literal(text).withStyle(Style.EMPTY
-                .withClickEvent(new ClickEvent(ClickEvent.Action.RUN_COMMAND, command))
-                .withHoverEvent(new HoverEvent(HoverEvent.Action.SHOW_TEXT, hover)));
+                .withClickEvent(new ClickEvent.RunCommand(command))
+                .withHoverEvent(new HoverEvent.ShowText(hover)));
     }
 
     /**
@@ -99,8 +99,8 @@ public final class FormatterConstants {
      */
     public static Component suggestable(String text, String command, Component hover) {
         return Component.literal(text).withStyle(Style.EMPTY
-                .withClickEvent(new ClickEvent(ClickEvent.Action.SUGGEST_COMMAND, command))
-                .withHoverEvent(new HoverEvent(HoverEvent.Action.SHOW_TEXT, hover)));
+                .withClickEvent(new ClickEvent.SuggestCommand(command))
+                .withHoverEvent(new HoverEvent.ShowText(hover)));
     }
 
     /**
@@ -109,8 +109,8 @@ public final class FormatterConstants {
      */
     public static Component clickableIcon(Component icon, String command, Component hover) {
         return icon.copy().withStyle(Style.EMPTY
-                .withClickEvent(new ClickEvent(ClickEvent.Action.RUN_COMMAND, command))
-                .withHoverEvent(new HoverEvent(HoverEvent.Action.SHOW_TEXT, hover)));
+                .withClickEvent(new ClickEvent.RunCommand(command))
+                .withHoverEvent(new HoverEvent.ShowText(hover)));
     }
 
     /**
@@ -121,8 +121,8 @@ public final class FormatterConstants {
         return Component.literal(" [✔ Confirm]").withStyle(Style.EMPTY
                 .withColor(ChatFormatting.GREEN)
                 .withBold(true)
-                .withClickEvent(new ClickEvent(ClickEvent.Action.RUN_COMMAND, command))
-                .withHoverEvent(new HoverEvent(HoverEvent.Action.SHOW_TEXT,
+                .withClickEvent(new ClickEvent.RunCommand(command))
+                .withHoverEvent(new HoverEvent.ShowText(
                         Component.literal("Confirm — this cannot be undone"))));
     }
 }

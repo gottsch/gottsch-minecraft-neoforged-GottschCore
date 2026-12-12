@@ -18,7 +18,7 @@
 package mod.gottsch.neo.gottschcore.config;
 
 import mod.gottsch.neo.gottschcore.size.IntegerRange;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -36,36 +36,36 @@ public class MobSetConfiguration {
 	 * 
 	 */
 	public static class MobSet {
-		private ResourceLocation name;
+		private Identifier name;
 		private String category;
-		private List<ResourceLocation> biomeWhitelist;
-		private List<ResourceLocation> biomeBlacklist;
+		private List<Identifier> biomeWhitelist;
+		private List<Identifier> biomeBlacklist;
 		private IntegerRange count;
 		private List<WeightedMob> mobs;
 
-		public ResourceLocation getName() {
+		public Identifier getName() {
 			return name;
 		}
-		public void setName(ResourceLocation name) {
+		public void setName(Identifier name) {
 			this.name = name;
 		}
 
-		public List<ResourceLocation> getBiomeWhitelist() {
+		public List<Identifier> getBiomeWhitelist() {
 			if (biomeWhitelist == null) {
 				biomeWhitelist = new ArrayList<>(1);
 			}
 			return biomeWhitelist;
 		}
-		public void setBiomeWhitelist(List<ResourceLocation> biomeWhitelist) {
+		public void setBiomeWhitelist(List<Identifier> biomeWhitelist) {
 			this.biomeWhitelist = biomeWhitelist;
 		}
-		public List<ResourceLocation> getBiomeBlacklist() {
+		public List<Identifier> getBiomeBlacklist() {
 			if (biomeBlacklist == null) {
 				biomeBlacklist = new ArrayList<>(1);
 			}
 			return biomeBlacklist;
 		}
-		public void setBiomeBlacklist(List<ResourceLocation> biomeBlacklist) {
+		public void setBiomeBlacklist(List<Identifier> biomeBlacklist) {
 			this.biomeBlacklist = biomeBlacklist;
 		}
 		public IntegerRange getCount() {
@@ -108,17 +108,17 @@ public class MobSetConfiguration {
 	}
 
 	public static class WeightedMob {
-		private ResourceLocation name;
+		private Identifier name;
 		private Integer weight;
 
 		public WeightedMob() {
 		}
 
-		public ResourceLocation getName() {
+		public Identifier getName() {
 			return name;
 		}
 
-		public void setName(ResourceLocation name) {
+		public void setName(Identifier name) {
 			this.name = name;
 		}
 

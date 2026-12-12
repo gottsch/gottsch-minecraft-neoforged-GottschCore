@@ -32,7 +32,6 @@ import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.state.properties.Property;
 import net.minecraft.world.level.levelgen.structure.templatesystem.StructurePlaceSettings;
 import net.minecraft.world.level.levelgen.structure.templatesystem.StructureProcessor;
-import net.minecraft.world.level.levelgen.structure.templatesystem.StructureProcessorType;
 import net.minecraft.world.level.levelgen.structure.templatesystem.StructureTemplate;
 
 import java.util.ArrayList;
@@ -67,22 +66,19 @@ import java.util.function.Supplier;
  * </ul>
  *
  * <h2>Registering it</h2>
- * <p>Each consuming mod registers its own {@link StructureProcessorType} under its own
+ * <p>Each consuming mod registers its own codec as the processor type, under its own
  * namespace &mdash; this class deliberately does not register anything, since most mods
  * depending on GottschCore never touch structure processors. Wire it up with
  * {@link #codec(Supplier)}, which binds the type the instances will report:</p>
  * <pre>
- * public static final DeferredRegister&lt;StructureProcessorType&lt;?&gt;&gt; STRUCTURE_PROCESSORS =
+ * public static final DeferredRegister&lt;MapCodec&lt;? extends StructureProcessor&gt;&gt; STRUCTURE_PROCESSORS =
  *         DeferredRegister.create(Registries.STRUCTURE_PROCESSOR, MOD_ID);
  *
- * public static final DeferredHolder&lt;StructureProcessorType&lt;?&gt;, StructureProcessorType&lt;AgingProcessor&gt;&gt; AGING =
- *         STRUCTURE_PROCESSORS.register("aging", () -&gt; {
- *             MapCodec&lt;AgingProcessor&gt; codec = AgingProcessor.codec(() -&gt; Registration.AGING.get());
- *             return () -&gt; codec;
- *         });
+ * public static final DeferredHolder&lt;MapCodec&lt;? extends StructureProcessor&gt;, MapCodec&lt;AgingProcessor&gt;&gt; AGING =
+ *         STRUCTURE_PROCESSORS.register("aging", () -&gt; AgingProcessor.codec(() -&gt; Registration.AGING.get()));
  * </pre>
- * <p>On 1.21 {@link StructureProcessorType#codec()} returns a {@link MapCodec}, which is why
- * {@code codec(...)} returns one; to parse a processor on its own, use {@code codec(...).codec()}.</p>
+ * <p>Since 26.1 the registry holds the {@link MapCodec} itself rather than a
+ * {@code StructureProcessorType} wrapping it, so {@code codec(...)} is what gets registered; to parse a processor on its own, use {@code codec(...).codec()}.</p>
  * <p>The {@link Supplier} keeps that circle lazy: the codec is only asked for the type
  * when a processor instance is serialized, long after registration has completed.</p>
  * <p>Two details the shape above exists for. The codec is built <em>inside</em> the
@@ -123,15 +119,15 @@ import java.util.function.Supplier;
  *
  * @author Mark Gottschling on Jul 27, 2026
  */
-public class AgingProcessor extends StructureProcessor implements LevelIndependentProcessor {
+public class AgingProcessor implements StructureProcessor, LevelIndependentProcessor {
 
-    private final Supplier<StructureProcessorType<?>> type;
+    private final Supplier<MapCodec<? extends StructureProcessor>> type;
     private final int agings;
     private final List<AgingRule> rules;
     /** Rules indexed by source block, preserving authored order, for an O(1) miss. */
     private final Map<Block, List<AgingRule>> rulesByBlock;
 
-    public AgingProcessor(Supplier<StructureProcessorType<?>> type, int agings, List<AgingRule> rules) {
+    public AgingProcessor(Supplier<MapCodec<? extends StructureProcessor>> type, int agings, List<AgingRule> rules) {
         this.type = type;
         this.agings = agings;
         this.rules = List.copyOf(rules);
@@ -145,7 +141,7 @@ public class AgingProcessor extends StructureProcessor implements LevelIndepende
      * Builds a codec whose instances report {@code type} as their processor type. See
      * the class doc for the registration idiom.
      */
-    public static MapCodec<AgingProcessor> codec(Supplier<StructureProcessorType<?>> type) {
+    public static MapCodec<AgingProcessor> codec(Supplier<MapCodec<? extends StructureProcessor>> type) {
         return RecordCodecBuilder.mapCodec(instance -> instance.group(
                 StrictCodecs.strictOptionalFieldOf(Codec.INT, "agings", 1).forGetter(processor -> processor.agings),
                 AgingRule.CODEC.listOf().fieldOf("rules").forGetter(processor -> processor.rules)
@@ -154,8 +150,7 @@ public class AgingProcessor extends StructureProcessor implements LevelIndepende
 
     @Override
     public StructureTemplate.StructureBlockInfo processBlock(
-            LevelReader level, BlockPos origin, BlockPos pos,
-            StructureTemplate.StructureBlockInfo original,
+            LevelReader level, BlockPos origin, BlockPos pos, BlockPos templateRelativePos,
             StructureTemplate.StructureBlockInfo current,
             StructurePlaceSettings settings) {
 
@@ -222,7 +217,7 @@ public class AgingProcessor extends StructureProcessor implements LevelIndepende
     }
 
     @Override
-    protected StructureProcessorType<?> getType() {
+    public MapCodec<? extends StructureProcessor> codec() {
         return type.get();
     }
 }

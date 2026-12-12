@@ -122,7 +122,7 @@ public class BlockContext {
 	public boolean isLeaves() {
 		return state.getBlock().defaultMapColor() == MapColor.PLANT &&
 				state.ignitedByLava() &&
-				state.getPistonPushReaction() == PushReaction.DESTROY;
+				state.getPistonPushReaction() == PushReaction.POPPED;
 	}
 	
 	public ICoords getCoords() {

@@ -24,7 +24,7 @@ import mod.gottsch.neo.gottschcore.spatial.Coords;
 import mod.gottsch.neo.gottschcore.spatial.ICoords;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Holder;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.tags.BiomeTags;
 import net.minecraft.world.entity.player.Player;
@@ -51,16 +51,16 @@ public class WorldInfo {
 	public static final int CHUNK_RADIUS = 8;
 	public static final int CHUNK_SIZE = CHUNK_RADIUS * 2;
 
-	public static final ResourceLocation OVERWORLD = ResourceLocation.withDefaultNamespace("overworld");
-	public static final ResourceLocation THE_NETHER = ResourceLocation.withDefaultNamespace("the_nether");
-	public static final ResourceLocation THE_END = ResourceLocation.withDefaultNamespace("the_end");
+	public static final Identifier OVERWORLD = Identifier.withDefaultNamespace("overworld");
+	public static final Identifier THE_NETHER = Identifier.withDefaultNamespace("the_nether");
+	public static final Identifier THE_END = Identifier.withDefaultNamespace("the_end");
 
 	public enum SURFACE {
 		LAND, WATER, LAVA, OTHER, INVALID
 	};
 
 	public static boolean isServerDistribution() {
-		return FMLEnvironment.dist == Dist.DEDICATED_SERVER;
+		return FMLEnvironment.getDist() == Dist.DEDICATED_SERVER;
 	}
 
 	public static boolean isServerSide(Level level) {
@@ -72,7 +72,7 @@ public class WorldInfo {
 	 * Convenience companion method to isServerDistribution()
 	 */
 	public static boolean isClientDistribution() {
-		return FMLEnvironment.dist == Dist.CLIENT;
+		return FMLEnvironment.getDist() == Dist.CLIENT;
 	}
 
 	/**
@@ -90,8 +90,8 @@ public class WorldInfo {
 	 * @param level
 	 * @return
 	 */
-	public static ResourceLocation getDimension(Level level) {
-		return level.dimension().location();
+	public static Identifier getDimension(Level level) {
+		return level.dimension().identifier();
 	}
 
 	/**
@@ -100,7 +100,7 @@ public class WorldInfo {
 	 * @param dimension
 	 * @return
 	 */
-	public static boolean isCurrentDimension(Level level, ResourceLocation dimension) {
+	public static boolean isCurrentDimension(Level level, Identifier dimension) {
 		return getDimension(level).equals(dimension);
 	}
 

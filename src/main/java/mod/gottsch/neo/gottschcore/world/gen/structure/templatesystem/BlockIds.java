@@ -20,7 +20,7 @@ package mod.gottsch.neo.gottschcore.world.gen.structure.templatesystem;
 import com.mojang.serialization.Codec;
 import mod.gottsch.neo.gottschcore.GottschCore;
 import net.minecraft.core.registries.BuiltInRegistries;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
 
@@ -59,7 +59,7 @@ public final class BlockIds {
 
     private BlockIds() {}
 
-    private static final ResourceLocation AIR = ResourceLocation.withDefaultNamespace("air");
+    private static final Identifier AIR = Identifier.withDefaultNamespace("air");
 
     /**
      * Replacement for {@code BuiltInRegistries.BLOCK.byNameCodec()} that resolves an unregistered
@@ -70,10 +70,10 @@ public final class BlockIds {
      * repeating on reload would look like a problem that had been fixed.</p>
      */
     public static final Codec<Block> CODEC =
-            ResourceLocation.CODEC.xmap(BlockIds::resolve, BuiltInRegistries.BLOCK::getKey);
+            Identifier.CODEC.xmap(BlockIds::resolve, BuiltInRegistries.BLOCK::getKey);
 
-    private static Block resolve(ResourceLocation id) {
-        // containsKey, not a null check on get(): BLOCK is a defaulted registry, so get() hands
+    private static Block resolve(Identifier id) {
+        // containsKey, not a null check on getValue(): BLOCK is a defaulted registry, so getValue() hands
         // back air for an unknown id and never returns null.
         if (!BuiltInRegistries.BLOCK.containsKey(id)) {
             if (!AIR.equals(id)) {
@@ -84,6 +84,6 @@ public final class BlockIds {
             }
             return Blocks.AIR;
         }
-        return BuiltInRegistries.BLOCK.get(id);
+        return BuiltInRegistries.BLOCK.getValue(id);
     }
 }
