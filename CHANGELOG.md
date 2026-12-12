@@ -1,35 +1,23 @@
-**# Changelog for GottschCore 26.3 for NeoForge
+**# Changelog for GottschCore 26.1.2 for NeoForge
 
 All notable changes to this project will be documented in this file.
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
-## [2.10.0] (Minecraft 26.3) - Unreleased
+## [2.10.0] (Minecraft 26.1.2) - Unreleased
 
-Port of 2.10.0 from NeoForge 1.21.1 to NeoForge 26.3 (Java 25). Features are the same; the API changes below are the
+Port of 2.10.0 from NeoForge 1.21.1 to NeoForge 26.1.2 (Java 25). Features are the same; the API changes below are the
 ones Minecraft and NeoForge force on mods that use GottschCore.
 
 ### Changed
-- Maven coordinate is `gottsch:gottschcore-neoforge-26.3:2.10.0`. The build uses ModDevGradle instead of NeoGradle.
+- Maven coordinate is `gottsch:gottschcore-neoforge-26.1.2:2.10.0`. The build uses ModDevGradle instead of NeoGradle.
+- The mod accepts Minecraft 26.1.2 only, instead of an open range up to the next version.
 - `ResourceLocation` is `Identifier` throughout, following Minecraft's rename.
-- `AgingProcessor` and `DecorationProcessor` take a `Supplier<MapCodec<? extends StructureProcessor>>` instead of a
-  `Supplier<StructureProcessorType<?>>`, and `codec(...)` is registered directly. See their class javadoc.
 - Block entities save and load through `ValueOutput`/`ValueInput`. The layout on disk is unchanged.
 - `CoordsIntervalTree.NBTSerializer` payloads implement `ValueIOSerializable` (NeoForge removed `INBTSerializable`). A
   payload now reads from its own `data` compound. It used to be handed the whole node's tag.
-- `LootPoolShell`: rolls are a `ContextIntProvider` and bonus rolls a `ContextFloatProvider`.
 - `MobSetDataHandler` is registered with `AddServerReloadListenersEvent`, which also needs an id.
-- The config file is `gottschcore-local.toml` (was `gottschcore-common.toml`): NeoForge replaced the `COMMON` config
-  type with `LOCAL`.
-- `SpawnUtil`, `ProximitySpawnerBlockEntity` and `DecorationProcessor` spawn nothing when Minecraft refuses to create
-  the mob, such as a monster in Peaceful. `EntityType.create` returns null there now.
-- `GottschTemplate.load` needs a tag in the current format. Run older structure files through
-  `DataFixTypes.STRUCTURE.updateToCurrentVersion` first, or their blocks load as air.
-
-### Removed
-- `WorldGenContext(FeaturePlaceContext)`: Minecraft removed `FeaturePlaceContext`. Use
-  `WorldGenContext(level, chunkGenerator, random)` with the arguments of `Feature.place`.
 
 ### Added
 - Tests for saving and loading block entities and interval trees, and for loading templates.

@@ -19,7 +19,6 @@ package mod.gottsch.neo.gottschcore.world.gen.structure.templatesystem;
 
 import mod.gottsch.neo.gottschcore.block.FacingBlock;
 import mod.gottsch.neo.gottschcore.block.IFacingBlock;
-import com.mojang.serialization.MapCodec;
 import net.minecraft.SharedConstants;
 import net.minecraft.resources.Identifier;
 import net.minecraft.resources.ResourceKey;
@@ -43,7 +42,7 @@ import net.minecraft.world.level.block.state.properties.Half;
 import net.minecraft.world.level.block.state.properties.IntegerProperty;
 import net.minecraft.world.level.levelgen.structure.BoundingBox;
 import net.minecraft.world.level.levelgen.structure.templatesystem.StructurePlaceSettings;
-import net.minecraft.world.level.levelgen.structure.templatesystem.StructureProcessor;
+import net.minecraft.world.level.levelgen.structure.templatesystem.StructureProcessorType;
 import net.minecraft.world.level.levelgen.structure.templatesystem.StructureTemplate;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
@@ -81,7 +80,7 @@ class DecorationProcessorTest {
      * These tests never serialize a processor, so the type is never asked for. Same
      * convention as {@code AgingProcessorTest}.
      */
-    private static final Supplier<MapCodec<? extends StructureProcessor>> NO_TYPE = () -> null;
+    private static final Supplier<StructureProcessorType<?>> NO_TYPE = () -> null;
 
     private static final StructurePlaceSettings SETTINGS = new StructurePlaceSettings();
 

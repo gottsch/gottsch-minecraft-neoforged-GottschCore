@@ -46,6 +46,7 @@ import net.minecraft.world.entity.EntitySpawnReason;
 import net.minecraft.world.level.levelgen.structure.BoundingBox;
 import net.minecraft.world.level.levelgen.structure.templatesystem.StructurePlaceSettings;
 import net.minecraft.world.level.levelgen.structure.templatesystem.StructureProcessor;
+import net.minecraft.world.level.levelgen.structure.templatesystem.StructureProcessorType;
 import net.minecraft.world.level.levelgen.structure.templatesystem.StructureTemplate;
 import net.neoforged.neoforge.event.EventHooks;
 
@@ -122,21 +123,24 @@ import java.util.function.Supplier;
  * so this only matters for jigsaw prefabs.)</p>
  *
  * <h2>Registering it</h2>
- * <p>Each consuming mod registers its own codec as the processor type, under its own
+ * <p>Each consuming mod registers its own {@link StructureProcessorType} under its own
  * namespace &mdash; this class deliberately does not register anything, for the same reason
  * {@link AgingProcessor} doesn't. Wire it up with {@link #codec(Supplier)}, which binds the
  * type the instances will report:</p>
  * <pre>
- * public static final DeferredHolder&lt;MapCodec&lt;? extends StructureProcessor&gt;, MapCodec&lt;DecorationProcessor&gt;&gt; DECORATION =
- *         STRUCTURE_PROCESSORS.register("decoration",
- *                 () -&gt; DecorationProcessor.codec(() -&gt; Registration.DECORATION.get()));
+ * public static final DeferredHolder&lt;StructureProcessorType&lt;?&gt;, StructureProcessorType&lt;DecorationProcessor&gt;&gt; DECORATION =
+ *         STRUCTURE_PROCESSORS.register("decoration", () -&gt; {
+ *             MapCodec&lt;DecorationProcessor&gt; codec =
+ *                     DecorationProcessor.codec(() -&gt; Registration.DECORATION.get());
+ *             return () -&gt; codec;
+ *         });
  * </pre>
  * <p>See {@link AgingProcessor}'s class doc for why the codec is built inside the supplier
  * and why the type supplier has to qualify the field name.</p>
  *
  * @author Mark Gottschling on Jul 28, 2026
  */
-public class DecorationProcessor implements StructureProcessor, LevelIndependentProcessor {
+public class DecorationProcessor extends StructureProcessor implements LevelIndependentProcessor {
 
     /**
      * Per-behaviour salts on the position seed. Without them, two behaviours competing for
@@ -156,7 +160,7 @@ public class DecorationProcessor implements StructureProcessor, LevelIndependent
      * Builds a codec whose instances report {@code type} as their processor type. See
      * the class doc for the registration idiom.
      */
-    public static MapCodec<DecorationProcessor> codec(Supplier<MapCodec<? extends StructureProcessor>> type) {
+    public static MapCodec<DecorationProcessor> codec(Supplier<StructureProcessorType<?>> type) {
         return RecordCodecBuilder.mapCodec(instance -> instance.group(
             StrictCodecs.strictOptionalFieldOf(DecorationRule.CODEC, "cobwebs", DecorationRule.NONE)
                     .forGetter(processor -> processor.cobwebs),
@@ -185,7 +189,7 @@ public class DecorationProcessor implements StructureProcessor, LevelIndependent
     /** Keeps grown-mob rotation off every other position-seeded stream in this class. */
     private static final long SPAWN_YAW_SALT = 0x6C_0F_9A_11L;
 
-    private final Supplier<MapCodec<? extends StructureProcessor>> type;
+    private final Supplier<StructureProcessorType<?>> type;
     private final DecorationRule cobwebs;
     private final DecorationRule cornerCobwebs;
     private final WallGrowthRule wallGrowth;
@@ -201,7 +205,7 @@ public class DecorationProcessor implements StructureProcessor, LevelIndependent
      * consumer that builds one directly. This class is shared by several mods and its codec has
      * always been the intended entry point, but tests in particular construct it by hand.
      */
-    public DecorationProcessor(Supplier<MapCodec<? extends StructureProcessor>> type,
+    public DecorationProcessor(Supplier<StructureProcessorType<?>> type,
                                DecorationRule cobwebs, WallGrowthRule wallGrowth, BlockMatch dirt,
                                DecorationRule floorGrowth, DecorationRule hangingGrowth,
                                DecorationRule underwaterGrowth, DecorationRule floatingGrowth,
@@ -210,7 +214,7 @@ public class DecorationProcessor implements StructureProcessor, LevelIndependent
                 underwaterGrowth, floatingGrowth, unsupported);
     }
 
-    public DecorationProcessor(Supplier<MapCodec<? extends StructureProcessor>> type,
+    public DecorationProcessor(Supplier<StructureProcessorType<?>> type,
                                DecorationRule cobwebs, DecorationRule cornerCobwebs,
                                WallGrowthRule wallGrowth, BlockMatch dirt,
                                DecorationRule floorGrowth, DecorationRule hangingGrowth,
@@ -798,7 +802,7 @@ public class DecorationProcessor implements StructureProcessor, LevelIndependent
     }
 
     @Override
-    public MapCodec<? extends StructureProcessor> codec() {
+    protected StructureProcessorType<?> getType() {
         return type.get();
     }
 
@@ -845,9 +849,6 @@ public class DecorationProcessor implements StructureProcessor, LevelIndependent
                         + " at {}. Check the spelling, and that the mod providing it is installed.",
                         spawn.getValue(), pos.toShortString());
                 continue;
-            }
-            if (!type.canSpawn(level.getLevel())) {
-                continue;   // a monster in Peaceful, or a disabled feature flag: create() would return null
             }
             Entity entity = type.create(level.getLevel(), EntitySpawnReason.STRUCTURE);
             if (entity == null) {

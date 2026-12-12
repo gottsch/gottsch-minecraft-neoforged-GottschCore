@@ -180,7 +180,7 @@ public class ProximitySpawnerBlockEntity extends AbstractProximityBlockEntity {
 					if (NaturalSpawner.isValidEmptySpawnBlock(level, spawnCoords.toPos(), state, state.getFluidState(), entityType.get())) {
 						Entity mob = entityType.get().create(level, EntitySpawnReason.TRIGGERED);
 						if (mob == null) {
-							// since 1.21.2 create() returns null when the mob can't exist here, e.g. a monster in Peaceful
+							// create() returns null when the mob's feature flag is disabled
 							continue;
 						}
 						mob.setPos((double)spawnX, (double)spawnY, (double)spawnZ);

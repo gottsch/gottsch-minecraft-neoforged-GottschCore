@@ -19,7 +19,6 @@
  */
 package mod.gottsch.neo.gottschcore.world.gen.structure.templatesystem;
 
-import com.mojang.serialization.MapCodec;
 import net.minecraft.SharedConstants;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
@@ -35,7 +34,7 @@ import net.minecraft.world.level.block.state.properties.SlabType;
 import net.minecraft.world.level.block.state.properties.StairsShape;
 import net.minecraft.world.level.block.state.properties.WallSide;
 import net.minecraft.world.level.levelgen.structure.templatesystem.StructurePlaceSettings;
-import net.minecraft.world.level.levelgen.structure.templatesystem.StructureProcessor;
+import net.minecraft.world.level.levelgen.structure.templatesystem.StructureProcessorType;
 import net.minecraft.world.level.levelgen.structure.templatesystem.StructureTemplate;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
@@ -66,11 +65,11 @@ class AgingProcessorTest {
     private static final StructurePlaceSettings SETTINGS = new StructurePlaceSettings();
 
     /**
-     * Registration is a consuming mod's job, so no registered processor codec
-     * exists here. Nothing under test calls {@code codec()}, which is only used when
+     * Registration is a consuming mod's job, so no real {@link StructureProcessorType}
+     * exists here. Nothing under test calls {@code getType()}, which is only used when
      * serializing a processor back out.
      */
-    private static final Supplier<MapCodec<? extends StructureProcessor>> NO_TYPE = () -> null;
+    private static final Supplier<StructureProcessorType<?>> NO_TYPE = () -> null;
 
     @BeforeAll
     static void bootstrap() {
@@ -88,7 +87,7 @@ class AgingProcessorTest {
         StructureTemplate.StructureBlockInfo info =
                 new StructureTemplate.StructureBlockInfo(pos, state, null);
         StructureTemplate.StructureBlockInfo out =
-                processor.processBlock(null, BlockPos.ZERO, pos, pos, info, SETTINGS);
+                processor.processBlock(null, BlockPos.ZERO, pos, info, info, SETTINGS);
         return out.state();
     }
 
@@ -160,7 +159,7 @@ class AgingProcessorTest {
         StructureTemplate.StructureBlockInfo info = new StructureTemplate.StructureBlockInfo(
                 POS, Blocks.GOLD_BLOCK.defaultBlockState(), null);
 
-        assertSame(info, processor.processBlock(null, BlockPos.ZERO, POS, POS, info, SETTINGS),
+        assertSame(info, processor.processBlock(null, BlockPos.ZERO, POS, info, info, SETTINGS),
                 "An unmatched block should be returned as-is, not rebuilt");
     }
 

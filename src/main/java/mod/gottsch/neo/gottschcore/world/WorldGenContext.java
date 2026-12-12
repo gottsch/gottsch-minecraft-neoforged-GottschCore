@@ -20,6 +20,7 @@ package mod.gottsch.neo.gottschcore.world;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.level.ServerLevelAccessor;
 import net.minecraft.world.level.chunk.ChunkGenerator;
+import net.minecraft.world.level.levelgen.feature.FeaturePlaceContext;
 
 /**
  * 
@@ -36,6 +37,10 @@ public class WorldGenContext implements IWorldGenContext {
 		this.level = level;
 		this.chunkGenerator = chunkGenerator;
 		this.random = random;
+	}
+	
+	public WorldGenContext(FeaturePlaceContext<?> context) {
+		this(context.level(), context.chunkGenerator(), context.random());
 	}
 	
 	@Override
