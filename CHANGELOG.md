@@ -12,6 +12,7 @@ ones Minecraft and NeoForge force on mods that use GottschCore.
 
 ### Changed
 - Maven coordinate is `gottsch:gottschcore-neoforge-26.3:2.10.0`. The build uses ModDevGradle instead of NeoGradle.
+- The mod accepts Minecraft 26.3 only, instead of an open range up to the next version.
 - `ResourceLocation` is `Identifier` throughout, following Minecraft's rename.
 - `AgingProcessor` and `DecorationProcessor` take a `Supplier<MapCodec<? extends StructureProcessor>>` instead of a
   `Supplier<StructureProcessorType<?>>`, and `codec(...)` is registered directly. See their class javadoc.
