@@ -1,11 +1,8 @@
 package mod.gottsch.neo.gottschcore.mobset;
 
-import com.google.gson.Gson;
-import com.google.gson.GsonBuilder;
-import com.google.gson.JsonElement;
-import com.mojang.serialization.JsonOps;
 import mod.gottsch.neo.gottschcore.GottschCore;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.FileToIdConverter;
+import net.minecraft.resources.Identifier;
 import net.minecraft.server.packs.resources.ResourceManager;
 import net.minecraft.server.packs.resources.SimpleJsonResourceReloadListener;
 import net.minecraft.util.profiling.ProfilerFiller;
@@ -22,47 +19,40 @@ import java.util.stream.Collectors;
  * <p>
  * GottschCore does not register this listener itself; a consuming mod must register it with the
  * data pack manager, e.g. from a NeoForge event handler
- * ({@code net.neoforged.neoforge.event.AddReloadListenerEvent}):
+ * ({@code net.neoforged.neoforge.event.AddServerReloadListenersEvent}):
  * <pre>{@code
  * @SubscribeEvent
- * public static void onAddReloadListener(AddReloadListenerEvent event) {
- *     event.addListener(new MobSetDataHandler());
+ * public static void onAddReloadListeners(AddServerReloadListenersEvent event) {
+ *     event.addListener(Identifier.fromNamespaceAndPath(MODID, "mob_sets"), new MobSetDataHandler());
  * }
  * }</pre>
  *
  * @author by Mark Gottschling on 9/18/2025
  */
-public class MobSetDataHandler extends SimpleJsonResourceReloadListener {
-
-    private static final Gson GSON = new GsonBuilder().setPrettyPrinting().disableHtmlEscaping().create();
+public class MobSetDataHandler extends SimpleJsonResourceReloadListener<MobSetData> {
 
     private static final String DATA_DIRECTORY = "mob_sets";
 
     public MobSetDataHandler() {
-        super(GSON, DATA_DIRECTORY);
+        super(MobSetData.CODEC, FileToIdConverter.json(DATA_DIRECTORY));
     }
 
     /**
      *
-     * @param jsonElementMap  The parsed JSON data.
+     * @param mobSets         The decoded mob sets by file id. A file that doesn't decode is logged and left out by
+     *                        the superclass.
      * @param resourceManager The resource manager.
      * @param profilerFiller  The profiler.
      */
     @Override
-    protected void apply(Map<ResourceLocation, JsonElement> jsonElementMap, ResourceManager resourceManager, ProfilerFiller profilerFiller) {
+    protected void apply(Map<Identifier, MobSetData> mobSets, ResourceManager resourceManager, ProfilerFiller profilerFiller) {
         GottschCore.LOGGER.info("loading mob_sets from data packs...");
 
         // clear the registry so removed/edited data packs don't leave stale entries behind on reload
         MobSetDataRegistry.clear();
 
-        jsonElementMap.forEach((location, jsonElement) -> {
+        mobSets.forEach((location, newData) -> {
             try {
-                // deserialize the JSON element into our MobSetData object
-                MobSetData newData = MobSetData.CODEC
-                        .parse(JsonOps.INSTANCE, jsonElement)
-                        .resultOrPartial(GottschCore.LOGGER::error)
-                        .orElseThrow();
-
                 // fetch existing data and decide whether to replace, merge, or register new
                 MobSetDataRegistry.get(newData.getId())
                         .ifPresentOrElse(
@@ -81,7 +71,7 @@ public class MobSetDataHandler extends SimpleJsonResourceReloadListener {
                     GottschCore.LOGGER.debug("registered mob_set data -> {}", newData.getId());
                 }
             } catch (Exception e) {
-                GottschCore.LOGGER.error("failed to parse mob_set data JSON for {}: {}", location, e.getMessage());
+                GottschCore.LOGGER.error("failed to register mob_set data for {}: {}", location, e.getMessage());
             }
         });
     }
@@ -96,7 +86,7 @@ public class MobSetDataHandler extends SimpleJsonResourceReloadListener {
         MobSetData result = existingData.withCount(newData.getCount());
 
         // 2. merge mobs: use a Map for efficient lookups and updates
-        Map<ResourceLocation, WeightedMob> mergedMobs = result.getMobs().stream()
+        Map<Identifier, WeightedMob> mergedMobs = result.getMobs().stream()
                 .collect(Collectors.toMap(
                         WeightedMob::id,
                         Function.identity(),

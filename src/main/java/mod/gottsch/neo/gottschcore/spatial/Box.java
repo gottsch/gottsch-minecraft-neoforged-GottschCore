@@ -104,14 +104,14 @@ public class Box {
 		ICoords c1;
 		ICoords c2;
 		if (nbt.contains(MIN_COORDS)) {
-			c1 = Coords.EMPTY.load(nbt.getCompound(MIN_COORDS));
+			c1 = Coords.EMPTY.load(nbt.getCompoundOrEmpty(MIN_COORDS));
 		}
 		else {
 			return Box.EMPTY;
 		}
 		
 		if (nbt.contains(MAX_COORDS)) {
-			c2 = Coords.EMPTY.load(nbt.getCompound(MAX_COORDS));
+			c2 = Coords.EMPTY.load(nbt.getCompoundOrEmpty(MAX_COORDS));
 		}
 		else {
 			return Box.EMPTY;

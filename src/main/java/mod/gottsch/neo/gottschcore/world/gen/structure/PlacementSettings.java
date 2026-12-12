@@ -21,7 +21,7 @@ package mod.gottsch.neo.gottschcore.world.gen.structure;
 
 import com.google.common.collect.Lists;
 
-import net.minecraft.Util;
+import net.minecraft.util.Util;
 import net.minecraft.core.BlockPos;
 import net.minecraft.util.Mth;
 import net.minecraft.util.RandomSource;
@@ -201,8 +201,8 @@ public class PlacementSettings {
 	      if (p_186216_1_ == null) {
 	         return this.boundingBox;
 	      } else {
-	         int i = p_186216_1_.x * 16;
-	         int j = p_186216_1_.z * 16;
+	         int i = p_186216_1_.x() * 16;
+	         int j = p_186216_1_.z() * 16;
 	         return new BoundingBox(i, 0, j, i + 16 - 1, 255, j + 16 - 1);
 	      }
 	   }

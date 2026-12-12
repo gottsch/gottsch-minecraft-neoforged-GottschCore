@@ -53,7 +53,7 @@ public class SpawnUtil {
      * adding it via {@link ServerLevel#addFreshEntityWithPassengers(Entity)}.
      * Use {@link #spawnAndAddMob} to create and add in a single step.
      *
-     * <p>Uses {@link MobSpawnType#TRIGGERED} and the difficulty at {@code coords}.
+     * <p>Uses {@link EntitySpawnReason#TRIGGERED} and the difficulty at {@code coords}.
      *
      * @param level the server level
      * @param random the random source
@@ -62,7 +62,7 @@ public class SpawnUtil {
      * @return the created (positioned, finalized, un-added) mob, or empty if no valid position was found
      */
     public static Optional<? extends LivingEntity> spawnMob(ServerLevel level, RandomSource random, EntityType<? extends LivingEntity> entityType, ICoords coords) {
-        return spawnMob(level, random, entityType, MobSpawnType.TRIGGERED, level.getCurrentDifficultyAt(coords.toPos()), coords);
+        return spawnMob(level, random, entityType, EntitySpawnReason.TRIGGERED, level.getCurrentDifficultyAt(coords.toPos()), coords);
     }
 
     /**
@@ -72,7 +72,7 @@ public class SpawnUtil {
      * @param spawnType the spawn type passed to the finalize-spawn event
      * @param difficulty the local difficulty used to finalize the spawn
      */
-    public static Optional<? extends LivingEntity> spawnMob(ServerLevel level, RandomSource random, EntityType<? extends LivingEntity> entityType, MobSpawnType spawnType, DifficultyInstance difficulty, ICoords coords) {
+    public static Optional<? extends LivingEntity> spawnMob(ServerLevel level, RandomSource random, EntityType<? extends LivingEntity> entityType, EntitySpawnReason spawnType, DifficultyInstance difficulty, ICoords coords) {
         if (level.isClientSide()) {
             return Optional.empty();
         }
@@ -92,7 +92,7 @@ public class SpawnUtil {
                 continue;
             }
 
-            LivingEntity mob = entityType.create(level);
+            LivingEntity mob = entityType.create(level, spawnType);
             if (mob == null) {
                 continue;
             }

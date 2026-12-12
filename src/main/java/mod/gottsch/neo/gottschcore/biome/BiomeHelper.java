@@ -20,7 +20,7 @@
 package mod.gottsch.neo.gottschcore.biome;
 
 import net.minecraft.core.Holder;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.world.level.biome.Biome;
 
 import java.util.List;
@@ -45,7 +45,7 @@ public class BiomeHelper {
 	 * @return
 	 */
 	public static Result isBiomeAllowed(Holder<Biome> biomeHolder, List<? extends String> whitelist, List<? extends String> blacklist) {
-		return isBiomeAllowed(biomeHolder.unwrapKey().orElseThrow().location(), whitelist, blacklist);
+		return isBiomeAllowed(biomeHolder.unwrapKey().orElseThrow().identifier(), whitelist, blacklist);
 	}
 
 	/**
@@ -55,7 +55,7 @@ public class BiomeHelper {
 	 * @param blacklist
 	 * @return
 	 */
-	public static Result isBiomeAllowed(ResourceLocation biome, List<? extends String> whitelist, List<? extends String> blacklist) {
+	public static Result isBiomeAllowed(Identifier biome, List<? extends String> whitelist, List<? extends String> blacklist) {
         if (whitelist != null && whitelist.size() > 0) {
         	for (String biomeName : whitelist) {
 	        	if (biomeName.equals(biome.toString())) {
@@ -88,7 +88,7 @@ public class BiomeHelper {
 	 * @param categoryBlackList
 	 * @return
 	 */
-//	public static Result isBiomeAllowed(ResourceLocation biome, BiomeCategory category, 
+//	public static Result isBiomeAllowed(Identifier biome, BiomeCategory category, 
 //			List<? extends String> biomeWhiteList, List<? extends String> biomeBlackList,
 //			List<? extends String> categoryWhiteList, List<? extends String> categoryBlackList) {
 //		

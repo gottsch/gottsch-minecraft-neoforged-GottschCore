@@ -398,7 +398,7 @@ public class Coords implements ICoords {
 	 */
 	@Override
 	public ChunkPos toChunkPos() {
-		return new ChunkPos(toPos());
+		return ChunkPos.containing(toPos());
 	}
 	
 	@Override
@@ -537,13 +537,13 @@ public class Coords implements ICoords {
 		Integer y = null;
 		Integer z = null;
 		if (tag.contains("x")) {
-			x = tag.getInt("x");
+			x = tag.getInt("x").orElse(null);
 		}
 		if (tag.contains("y")) {
-			y = tag.getInt("y");
+			y = tag.getInt("y").orElse(null);
 		}
 		if (tag.contains("z")) {
-			z = tag.getInt("z");
+			z = tag.getInt("z").orElse(null);
 		}
 		ICoords coords = new Coords(x, y, z);		
 		return coords;

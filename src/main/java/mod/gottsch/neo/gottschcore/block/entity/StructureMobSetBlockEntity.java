@@ -17,16 +17,14 @@ package mod.gottsch.neo.gottschcore.block.entity;
 
 import mod.gottsch.neo.gottschcore.GottschCore;
 import mod.gottsch.neo.gottschcore.util.ModUtil;
+import com.mojang.serialization.Codec;
 import net.minecraft.core.BlockPos;
-import net.minecraft.core.HolderLookup;
-import net.minecraft.nbt.CompoundTag;
-import net.minecraft.nbt.ListTag;
-import net.minecraft.nbt.StringTag;
-import net.minecraft.nbt.Tag;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.entity.BlockEntityType;
 import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.level.storage.ValueInput;
+import net.minecraft.world.level.storage.ValueOutput;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -43,39 +41,28 @@ public abstract class StructureMobSetBlockEntity extends BlockEntity {
     public static final String PROXIMITY = "proximity";
     public static final String TARGET_BLOCK = "targetBlock";
 
-    private ResourceLocation mobSet;
-    private List<ResourceLocation> mobSets;
+    private Identifier mobSet;
+    private List<Identifier> mobSets;
     private int proximity;
-    private ResourceLocation targetBlock;
+    private Identifier targetBlock;
 
     public StructureMobSetBlockEntity(BlockEntityType<?> entityType, BlockPos pos, BlockState state) {
         super(entityType, pos, state);
     }
 
     @Override
-    public void loadAdditional(CompoundTag tag, HolderLookup.Provider registries) {
+    public void loadAdditional(ValueInput input) {
         try {
-            super.loadAdditional(tag, registries);
+            super.loadAdditional(input);
             try {
                 // read the custom name
-                if (tag.contains(MOBSET)) {
-                    this.mobSet = ModUtil.asLocation(tag.getString(MOBSET)).orElse(null);
-                }
-                if (tag.contains(MOBSETS, Tag.TAG_LIST)) {
-                    ListTag listTag = tag.getList(MOBSETS, Tag.TAG_STRING);
-                    listTag.stream()
-                            .map(Tag::getAsString)
-                            .filter(str -> !str.isEmpty())
-                            .map(ModUtil::asLocation)
-                            .forEach(location -> location.ifPresent(this.getMobSets()::add));
-                }
-
-                if (tag.contains(PROXIMITY)) {
-                    this.proximity = tag.getInt(PROXIMITY);
-                }
-                if (tag.contains(TARGET_BLOCK)) {
-                    this.targetBlock = ModUtil.asLocation(tag.getString(TARGET_BLOCK)).orElse(null);
-                }
+                input.getString(MOBSET).flatMap(ModUtil::asLocation).ifPresent(this::setMobSet);
+                input.listOrEmpty(MOBSETS, Codec.STRING).stream()
+                        .filter(str -> !str.isEmpty())
+                        .map(ModUtil::asLocation)
+                        .forEach(location -> location.ifPresent(this.getMobSets()::add));
+                this.proximity = input.getIntOr(PROXIMITY, this.proximity);
+                input.getString(TARGET_BLOCK).flatMap(ModUtil::asLocation).ifPresent(this::setTargetBlock);
             } catch (Exception e) {
                 GottschCore.LOGGER.error("error reading StructureMobSetBlockEntity properties from tag:", e);
             }
@@ -89,23 +76,22 @@ public abstract class StructureMobSetBlockEntity extends BlockEntity {
      *
      */
     @Override
-    public void saveAdditional(CompoundTag nbt, HolderLookup.Provider registries) {
+    public void saveAdditional(ValueOutput output) {
         try {
-            super.saveAdditional(nbt, registries);
+            super.saveAdditional(output);
 
             Optional.ofNullable(getMobSet())
-                    .ifPresent(mobSet -> nbt.putString(MOBSET, getMobSet().toString()));
+                    .ifPresent(mobSet -> output.putString(MOBSET, getMobSet().toString()));
 
             if (getMobSets() != null && !getMobSets().isEmpty()) {
-                ListTag list = new ListTag();
-                getMobSets().forEach(name -> list.add(StringTag.valueOf(name.toString())));
-                nbt.put(MOBSETS, list);
+                ValueOutput.TypedOutputList<String> list = output.list(MOBSETS, Codec.STRING);
+                getMobSets().forEach(name -> list.add(name.toString()));
             }
 
-            nbt.putInt(PROXIMITY, this.proximity);
+            output.putInt(PROXIMITY, this.proximity);
 
             Optional.ofNullable(getTargetBlock())
-                    .ifPresent(block -> nbt.putString(TARGET_BLOCK, block.toString()));
+                    .ifPresent(block -> output.putString(TARGET_BLOCK, block.toString()));
 
         } catch(Exception e) {
             GottschCore.LOGGER.error(e);
@@ -113,19 +99,19 @@ public abstract class StructureMobSetBlockEntity extends BlockEntity {
         }
     }
 
-    public ResourceLocation getMobSet() {
+    public Identifier getMobSet() {
         return mobSet;
     }
 
-    public void setMobSet(ResourceLocation mobSet) {
+    public void setMobSet(Identifier mobSet) {
         this.mobSet = mobSet;
     }
 
-    public List<ResourceLocation> getMobSets() {
+    public List<Identifier> getMobSets() {
         return mobSets != null ? mobSets : (mobSets = new ArrayList<>());
     }
 
-    public void setMobSets(List<ResourceLocation> mobSets) {
+    public void setMobSets(List<Identifier> mobSets) {
         this.mobSets = mobSets;
     }
 
@@ -137,11 +123,11 @@ public abstract class StructureMobSetBlockEntity extends BlockEntity {
         this.proximity = proximity;
     }
 
-    public ResourceLocation getTargetBlock() {
+    public Identifier getTargetBlock() {
         return targetBlock;
     }
 
-    public void setTargetBlock(ResourceLocation targetBlock) {
+    public void setTargetBlock(Identifier targetBlock) {
         this.targetBlock = targetBlock;
     }
 }

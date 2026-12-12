@@ -19,7 +19,11 @@ package mod.gottsch.neo.gottschcore.world.gen.structure.templatesystem;
 
 import mod.gottsch.neo.gottschcore.block.FacingBlock;
 import mod.gottsch.neo.gottschcore.block.IFacingBlock;
+import com.mojang.serialization.MapCodec;
 import net.minecraft.SharedConstants;
+import net.minecraft.resources.Identifier;
+import net.minecraft.resources.ResourceKey;
+import net.minecraft.core.registries.Registries;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.MappedRegistry;
@@ -39,7 +43,7 @@ import net.minecraft.world.level.block.state.properties.Half;
 import net.minecraft.world.level.block.state.properties.IntegerProperty;
 import net.minecraft.world.level.levelgen.structure.BoundingBox;
 import net.minecraft.world.level.levelgen.structure.templatesystem.StructurePlaceSettings;
-import net.minecraft.world.level.levelgen.structure.templatesystem.StructureProcessorType;
+import net.minecraft.world.level.levelgen.structure.templatesystem.StructureProcessor;
 import net.minecraft.world.level.levelgen.structure.templatesystem.StructureTemplate;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
@@ -77,7 +81,7 @@ class DecorationProcessorTest {
      * These tests never serialize a processor, so the type is never asked for. Same
      * convention as {@code AgingProcessorTest}.
      */
-    private static final Supplier<StructureProcessorType<?>> NO_TYPE = () -> null;
+    private static final Supplier<MapCodec<? extends StructureProcessor>> NO_TYPE = () -> null;
 
     private static final StructurePlaceSettings SETTINGS = new StructurePlaceSettings();
 
@@ -314,8 +318,9 @@ class DecorationProcessorTest {
     @SuppressWarnings("unchecked")
     void aCornerWebWithGottschCoresOwnFacingIsPlaced() {
         // Constructing a Block takes an intrusive holder in the frozen block registry.
-        ((MappedRegistry<Block>) BuiltInRegistries.BLOCK).unfreeze();
-        Block facingWeb = new FacingBlock(BlockBehaviour.Properties.of());
+        ((MappedRegistry<Block>) BuiltInRegistries.BLOCK).unfreeze(false);
+        Block facingWeb = new FacingBlock(BlockBehaviour.Properties.of()
+                .setId(ResourceKey.create(Registries.BLOCK, Identifier.parse("gottschcore:facing_web"))));
 
         BlockState web = byPos(run(cornerCobwebs(1.0F, facingWeb), ceilingCorner())).get(AIR);
 
@@ -469,7 +474,7 @@ class DecorationProcessorTest {
         // OAK_DOOR stands in for dungeonblocks:spruce_dungeon_door -- reported in game as
         // growth appearing on doors. A door is not a full cube, so this covers it.
         for (Block anchor : List.of(Blocks.STONE_BRICK_STAIRS, Blocks.STONE_BRICK_SLAB,
-                Blocks.STONE_BRICK_WALL, Blocks.OAK_FENCE, Blocks.IRON_BARS, Blocks.CHAIN,
+                Blocks.STONE_BRICK_WALL, Blocks.OAK_FENCE, Blocks.IRON_BARS, Blocks.IRON_CHAIN,
                 Blocks.OAK_DOOR, Blocks.OAK_TRAPDOOR, Blocks.IRON_DOOR)) {
             List<StructureTemplate.StructureBlockInfo> blocks = List.of(
                     info(new BlockPos(0, 64, 0), anchor),
@@ -504,9 +509,9 @@ class DecorationProcessorTest {
 
         // ...whereas the shape test separates them, without touching a real level.
         assertFalse(Blocks.STONE_BRICK_STAIRS.defaultBlockState()
-                .isSolidRender(EmptyBlockGetter.INSTANCE, BlockPos.ZERO));
+                .isSolidRender());
         assertTrue(Blocks.STONE_BRICKS.defaultBlockState()
-                .isSolidRender(EmptyBlockGetter.INSTANCE, BlockPos.ZERO));
+                .isSolidRender());
     }
 
     @Test

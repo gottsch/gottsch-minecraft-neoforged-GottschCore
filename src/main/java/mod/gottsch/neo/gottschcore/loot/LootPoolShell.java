@@ -19,29 +19,30 @@
  */
 package mod.gottsch.neo.gottschcore.loot;
 
-import net.minecraft.world.level.storage.loot.providers.number.NumberProvider;
+import net.minecraft.world.level.storage.loot.providers.number.floats.ContextFloatProvider;
+import net.minecraft.world.level.storage.loot.providers.number.ints.ContextIntProvider;
 
 /**
  * @author Mark Gottschling on Dec 1, 2020
  *
  */
 public class LootPoolShell {
-    private NumberProvider rolls;
-    private NumberProvider bonusRolls;
+    private ContextIntProvider rolls;
+    private ContextFloatProvider bonusRolls;
     private String name;
     
     public LootPoolShell() {}
     
-	public NumberProvider getRolls() {
+	public ContextIntProvider getRolls() {
 		return rolls;
 	}
-	public void setRolls(NumberProvider rolls) {
+	public void setRolls(ContextIntProvider rolls) {
 		this.rolls = rolls;
 	}
-	public NumberProvider getBonusRolls() {
+	public ContextFloatProvider getBonusRolls() {
 		return bonusRolls;
 	}
-	public void setBonusRolls(NumberProvider bonusRolls) {
+	public void setBonusRolls(ContextFloatProvider bonusRolls) {
 		this.bonusRolls = bonusRolls;
 	}
 	public String getName() {

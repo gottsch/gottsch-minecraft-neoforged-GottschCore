@@ -22,13 +22,13 @@ package mod.gottsch.neo.gottschcore.block.entity;
 import mod.gottsch.neo.gottschcore.GottschCore;
 import mod.gottsch.neo.gottschcore.spatial.ICoords;
 import net.minecraft.core.BlockPos;
-import net.minecraft.core.HolderLookup;
-import net.minecraft.nbt.CompoundTag;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.entity.BlockEntityType;
 import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.level.storage.ValueInput;
+import net.minecraft.world.level.storage.ValueOutput;
 
 /**
  * 
@@ -68,19 +68,11 @@ public abstract class AbstractProximityBlockEntity extends BlockEntity implement
 	 * 
 	 */
 	@Override
-	public void loadAdditional(CompoundTag tag, HolderLookup.Provider registries) {
-		super.loadAdditional(tag, registries);
+	public void loadAdditional(ValueInput input) {
+		super.loadAdditional(input);
 		try {
-			// read the custom name
-			if (tag.contains(PROXIMITY_TAG)) {
-				this.proximity = tag.getDouble(PROXIMITY_TAG);
-			}
-			else {
-				this.proximity = 5;
-			}
-			if (tag.contains(IS_DEAD)) {
-				this.isDead = tag.getBoolean(IS_DEAD);
-			}
+			this.proximity = input.getDoubleOr(PROXIMITY_TAG, 5);
+			this.isDead = input.getBooleanOr(IS_DEAD, this.isDead);
 		} catch (Exception e) {
 			GottschCore.LOGGER.error("error reading AbstractProximityBlockEntity properties from nbt:", e);
 		}
@@ -90,10 +82,10 @@ public abstract class AbstractProximityBlockEntity extends BlockEntity implement
 	 * 
 	 */
 	@Override
-	   protected void saveAdditional(CompoundTag tag, HolderLookup.Provider registries) {
-		super.saveAdditional(tag, registries);
-		tag.putDouble(PROXIMITY_TAG, getProximity());
-		tag.putBoolean(IS_DEAD, isDead());
+	   protected void saveAdditional(ValueOutput output) {
+		super.saveAdditional(output);
+		output.putDouble(PROXIMITY_TAG, getProximity());
+		output.putBoolean(IS_DEAD, isDead());
 	}
 
 	@Override

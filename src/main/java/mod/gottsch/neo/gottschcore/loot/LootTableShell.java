@@ -22,7 +22,7 @@ package mod.gottsch.neo.gottschcore.loot;
 import java.util.ArrayList;
 import java.util.List;
 
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 
 /**
  * @author Mark Gottschling on Dec 1, 2020
@@ -30,7 +30,7 @@ import net.minecraft.resources.ResourceLocation;
  */
 public class LootTableShell {
 	// currently, this class is not serialized by other serializers so transient is safe to use for Gson
-	private transient ResourceLocation resourceLocation;
+	private transient Identifier resourceLocation;
 	private String version;
 	private String category;
 	private List<String> categories;
@@ -86,11 +86,11 @@ public class LootTableShell {
 		this.category = category;
 	}
 
-	public ResourceLocation getResourceLocation() {
+	public Identifier getIdentifier() {
 		return resourceLocation;
 	}
 
-	public void setResourceLocation(ResourceLocation resourceLocation) {
+	public void setIdentifier(Identifier resourceLocation) {
 		this.resourceLocation = resourceLocation;
 	}
 

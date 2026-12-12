@@ -22,7 +22,7 @@ import com.mojang.serialization.Codec;
 import com.mojang.serialization.DataResult;
 import com.mojang.serialization.codecs.RecordCodecBuilder;
 import mod.gottsch.neo.gottschcore.json.StrictCodecs;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.level.block.Block;
 
@@ -78,7 +78,7 @@ import java.util.Optional;
  *
  * @author Mark Gottschling on Aug 19, 2026
  */
-public record WeightedGrowth(@Nullable Block block, @Nullable ResourceLocation entity, int weight) {
+public record WeightedGrowth(@Nullable Block block, @Nullable Identifier entity, int weight) {
 
     /**
      * The explicit object form. {@code weight} is <strong>required</strong> here, and that is load
@@ -99,7 +99,7 @@ public record WeightedGrowth(@Nullable Block block, @Nullable ResourceLocation e
                     instance -> instance.group(
                             StrictCodecs.strictOptionalFieldOf(BlockIds.CODEC, "block")
                                     .forGetter(entry -> Optional.ofNullable(entry.block())),
-                            StrictCodecs.strictOptionalFieldOf(ResourceLocation.CODEC, "entity")
+                            StrictCodecs.strictOptionalFieldOf(Identifier.CODEC, "entity")
                                     .forGetter(entry -> Optional.ofNullable(entry.entity())),
                             Codec.intRange(0, Integer.MAX_VALUE).fieldOf("weight")
                                     .forGetter(WeightedGrowth::weight)
@@ -140,7 +140,7 @@ public record WeightedGrowth(@Nullable Block block, @Nullable ResourceLocation e
         return new WeightedGrowth(block, null, weight);
     }
 
-    public static WeightedGrowth ofEntity(ResourceLocation entity, int weight) {
+    public static WeightedGrowth ofEntity(Identifier entity, int weight) {
         return new WeightedGrowth(null, entity, weight);
     }
 

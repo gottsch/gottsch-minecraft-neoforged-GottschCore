@@ -2,14 +2,14 @@ package mod.gottsch.neo.gottschcore.mobset;
 
 import com.mojang.serialization.Codec;
 import com.mojang.serialization.codecs.RecordCodecBuilder;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 
 /**
  * @author by Mark Gottschling on 9/18/2025
  */
-public record WeightedMob(ResourceLocation id, int weight) {
+public record WeightedMob(Identifier id, int weight) {
     public static final Codec<WeightedMob> CODEC = RecordCodecBuilder.create(instance -> instance.group(
-            ResourceLocation.CODEC.fieldOf("id").forGetter(WeightedMob::id),
+            Identifier.CODEC.fieldOf("id").forGetter(WeightedMob::id),
             Codec.INT.fieldOf("weight").forGetter(WeightedMob::weight)
     ).apply(instance, WeightedMob::new));
 

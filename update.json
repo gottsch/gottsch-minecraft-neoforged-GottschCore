@@ -1,10 +1,10 @@
 {
     "homepage": "https://www.curseforge.com/minecraft/mc-mods/gottschcore",
     "promos": {
-    "1.21.1-latest": "2.10.0",
-    "1.21.1-recommended": "2.10.0"
+    "26.3-latest": "2.10.0",
+    "26.3-recommended": "2.10.0"
   },
-    "1.21.1": {
-        "2.10.0": "See https://raw.githubusercontent.com/gottsch/gottsch-minecraft-neoforged-GottschCore/1.21.1-main/CHANGELOG.md"
+    "26.3": {
+        "2.10.0": "See https://raw.githubusercontent.com/gottsch/gottsch-minecraft-neoforged-GottschCore/26.3-main/CHANGELOG.md"
     }
 }

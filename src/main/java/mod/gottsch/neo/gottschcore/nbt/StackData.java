@@ -78,9 +78,8 @@ public final class StackData {
      * it, which is what keeps {@link #get} cheap enough for tooltip and render code.
      */
     @Nullable
-    @SuppressWarnings("deprecation")
     private static CompoundTag peek(ItemStack stack) {
         CustomData data = stack.get(DataComponents.CUSTOM_DATA);
-        return data == null ? null : data.getUnsafe();
+        return data == null ? null : data.tag;
     }
 }

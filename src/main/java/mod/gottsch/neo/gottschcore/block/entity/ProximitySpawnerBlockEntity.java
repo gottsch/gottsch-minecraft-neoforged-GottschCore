@@ -7,14 +7,14 @@ import mod.gottsch.neo.gottschcore.spatial.Coords;
 import mod.gottsch.neo.gottschcore.spatial.ICoords;
 import mod.gottsch.neo.gottschcore.world.WorldInfo;
 import net.minecraft.core.BlockPos;
-import net.minecraft.core.HolderLookup;
 import net.minecraft.core.particles.ParticleTypes;
-import net.minecraft.nbt.CompoundTag;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.resources.Identifier;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.util.Mth;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.EntitySpawnReason;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.SpawnPlacementType;
 import net.minecraft.world.entity.SpawnPlacements;
@@ -24,6 +24,8 @@ import net.minecraft.world.level.NaturalSpawner;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.entity.BlockEntityType;
 import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.level.storage.ValueInput;
+import net.minecraft.world.level.storage.ValueOutput;
 import net.neoforged.neoforge.common.MonsterRoomHooks;
 import org.apache.commons.lang3.StringUtils;
 
@@ -38,7 +40,7 @@ public class ProximitySpawnerBlockEntity extends AbstractProximityBlockEntity {
 	private static final String MIN_MOBS = "mobNumMin";
 	private static final String MAX_MOBS = "mobNumMax";
 
-	private ResourceLocation mobName;
+	private Identifier mobName;
 	private DoubleRange mobNum;
 
 	/**
@@ -59,12 +61,13 @@ public class ProximitySpawnerBlockEntity extends AbstractProximityBlockEntity {
 	 * 
 	 */
 	@Override
-	public void loadAdditional(CompoundTag tag, HolderLookup.Provider registries) {
-		super.loadAdditional(tag, registries);
+	public void loadAdditional(ValueInput input) {
+		super.loadAdditional(input);
 		try {
 			// read the custom name
-			if (tag.contains(MOB_NAME, 8)) {
-				this.mobName = ResourceLocation.parse(tag.getString(MOB_NAME));
+			Optional<String> savedName = input.getString(MOB_NAME);
+			if (savedName.isPresent()) {
+				this.mobName = Identifier.parse(savedName.get());
 			} else {
 				// select a random mob
 				EntityType<?> entityType = MonsterRoomHooks.getRandomMonsterRoomMob(level.getRandom());
@@ -76,14 +79,8 @@ public class ProximitySpawnerBlockEntity extends AbstractProximityBlockEntity {
 				return;
 			}
 
-			int min = 1;
-			int max = 1;
-			if (tag.contains(MIN_MOBS)) {
-				min = tag.getInt(MIN_MOBS);
-			}
-			if (tag.contains(MAX_MOBS)) {
-				max = tag.getInt(MAX_MOBS);
-			}
+			int min = input.getIntOr(MIN_MOBS, 1);
+			int max = input.getIntOr(MAX_MOBS, 1);
 			this.mobNum = new DoubleRange(min, max);
 		} catch (Exception e) {
 			GottschCore.LOGGER.error("error reading ProximitySpanwerBlockEntity properties from tag:", e);
@@ -94,21 +91,21 @@ public class ProximitySpawnerBlockEntity extends AbstractProximityBlockEntity {
 	 * 
 	 */
 	@Override
-	protected void saveAdditional(CompoundTag tag, HolderLookup.Provider registries) {
-		super.saveAdditional(tag, registries);
+	protected void saveAdditional(ValueOutput output) {
+		super.saveAdditional(output);
 		if (getMobName() == null || StringUtils.isBlank(getMobName().toString())) {        	
 			defaultMobSpawnerSettings();
 		}
-		tag.putString(MOB_NAME, getMobName().toString());
-		tag.putInt(MIN_MOBS, getMobNum().getMinInt());
-		tag.putInt(MAX_MOBS, getMobNum().getMaxInt());
+		output.putString(MOB_NAME, getMobName().toString());
+		output.putInt(MIN_MOBS, getMobNum().getMinInt());
+		output.putInt(MAX_MOBS, getMobNum().getMaxInt());
 	}
 
 	/**
 	 * 
 	 */
 	private void defaultMobSpawnerSettings() {
-		setMobName(ResourceLocation.fromNamespaceAndPath("minecraft", "zombie"));
+		setMobName(Identifier.fromNamespaceAndPath("minecraft", "zombie"));
 		setMobNum(new DoubleRange(1, 1));
 		setProximity(5.0D);
 	}
@@ -156,7 +153,7 @@ public class ProximitySpawnerBlockEntity extends AbstractProximityBlockEntity {
 		}
 		ServerLevel level = (ServerLevel)world;
 
-		Optional<EntityType<?>> entityType = EntityType.byString(getMobName().toString());
+		Optional<EntityType<?>> entityType = BuiltInRegistries.ENTITY_TYPE.getOptional(getMobName());
 		if (!entityType.isPresent()) {
 			GottschCore.LOGGER.debug("unable to get entityType -> {}", getMobName());
 			selfDestruct();
@@ -181,7 +178,11 @@ public class ProximitySpawnerBlockEntity extends AbstractProximityBlockEntity {
 					SpawnPlacementType placement = SpawnPlacements.getPlacementType(entityType.get());
 					BlockState state = level.getBlockState(spawnCoords.toPos());
 					if (NaturalSpawner.isValidEmptySpawnBlock(level, spawnCoords.toPos(), state, state.getFluidState(), entityType.get())) {
-						Entity mob = entityType.get().create(level);
+						Entity mob = entityType.get().create(level, EntitySpawnReason.TRIGGERED);
+						if (mob == null) {
+							// since 1.21.2 create() returns null when the mob can't exist here, e.g. a monster in Peaceful
+							continue;
+						}
 						mob.setPos((double)spawnX, (double)spawnY, (double)spawnZ);
 						level.addFreshEntityWithPassengers(mob);
 						isSpawned = true;
@@ -223,14 +224,14 @@ public class ProximitySpawnerBlockEntity extends AbstractProximityBlockEntity {
 	/**
 	 * @return the mobName
 	 */
-	public ResourceLocation getMobName() {
+	public Identifier getMobName() {
 		return mobName;
 	}
 
 	/**
 	 * @param mobName the mobName to set
 	 */
-	public void setMobName(ResourceLocation mobName) {
+	public void setMobName(Identifier mobName) {
 		this.mobName = mobName;
 	}
 

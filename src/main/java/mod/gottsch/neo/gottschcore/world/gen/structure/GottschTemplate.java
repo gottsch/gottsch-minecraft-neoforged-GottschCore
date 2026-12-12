@@ -5,6 +5,7 @@ import com.google.common.collect.Lists;
 import com.google.common.collect.Maps;
 import com.google.common.collect.Multimap;
 import com.mojang.datafixers.util.Pair;
+import com.mojang.logging.LogUtils;
 import mod.gottsch.neo.gottschcore.GottschCore;
 import mod.gottsch.neo.gottschcore.spatial.Coords;
 import mod.gottsch.neo.gottschcore.spatial.ICoords;
@@ -14,9 +15,8 @@ import net.minecraft.nbt.DoubleTag;
 import net.minecraft.nbt.ListTag;
 import net.minecraft.nbt.NbtUtils;
 import net.minecraft.server.level.ServerLevel;
-import net.minecraft.util.Mth;
+import net.minecraft.util.ProblemReporter;
 import net.minecraft.util.RandomSource;
-import net.minecraft.world.Clearable;
 import net.minecraft.world.entity.*;
 import net.minecraft.world.level.EmptyBlockGetter;
 import net.minecraft.world.level.LevelAccessor;
@@ -29,9 +29,12 @@ import net.minecraft.world.level.levelgen.structure.BoundingBox;
 import net.minecraft.world.level.levelgen.structure.templatesystem.StructurePlaceSettings;
 import net.minecraft.world.level.levelgen.structure.templatesystem.StructureTemplate;
 import net.minecraft.world.level.material.FluidState;
+import net.minecraft.world.level.storage.TagValueInput;
 import net.minecraft.world.phys.Vec3;
 import net.minecraft.world.phys.shapes.BitSetDiscreteVoxelShape;
 import net.minecraft.world.phys.shapes.DiscreteVoxelShape;
+
+import org.slf4j.Logger;
 
 import javax.annotation.Nullable;
 import java.util.*;
@@ -44,6 +47,8 @@ import java.util.stream.Collectors;
  *
  */
 public class GottschTemplate extends StructureTemplate {
+	private static final Logger PROBLEM_LOGGER = LogUtils.getLogger();
+
 	/** blocks in the structure */
 	private final List<GottschTemplate.Palette> palettes = Lists.newArrayList();
 	/** entities in the structure */
@@ -197,9 +202,7 @@ public class GottschTemplate extends StructureTemplate {
 						}
 						//============== End of GottschCore ===============//
 						if (blockInfo.nbt != null) {
-							BlockEntity tileentity = world.getBlockEntity(blockPos);
-							Clearable.tryClear(tileentity);
-							world.setBlock(blockPos, Blocks.BARRIER.defaultBlockState(), 20);
+							world.setBlock(blockPos, Blocks.BARRIER.defaultBlockState(), 820);
 						}
 
 						//================= GottschCore =================//
@@ -232,7 +235,7 @@ public class GottschTemplate extends StructureTemplate {
 									if (tileentity1 instanceof RandomizableContainerBlockEntity) {
 										blockInfo.nbt.putLong("LootTableSeed", random.nextLong());
 									}
-									tileentity1.loadWithComponents(blockInfo.nbt, world.registryAccess());
+									loadBlockEntity(tileentity1, blockInfo.nbt, world.registryAccess());
 								}
 							}
 
@@ -303,7 +306,7 @@ public class GottschTemplate extends StructureTemplate {
 								world.setBlock(blockpos4, blockstate3, flags & -2 | 16);
 							}
 
-							world.blockUpdated(blockpos4, blockstate3.getBlock());
+							world.updateNeighborsAt(blockpos4, blockstate3.getBlock());
 						}
 
 						if (pair.getSecond() != null) {
@@ -398,9 +401,7 @@ public class GottschTemplate extends StructureTemplate {
 					BlockPos decayPos = decay.getCoords().toPos();
 
 					if (processed.nbt != null) {
-						BlockEntity tileentity = world.getBlockEntity(decayPos);
-						Clearable.tryClear(tileentity);
-						world.setBlock(decayPos, Blocks.BARRIER.defaultBlockState(), 20);
+						world.setBlock(decayPos, Blocks.BARRIER.defaultBlockState(), 820);
 					}
 
 					FluidState fluidstate = placement.shouldKeepLiquids() ? world.getFluidState(decayPos) : null;
@@ -422,7 +423,7 @@ public class GottschTemplate extends StructureTemplate {
 									processed.nbt.putLong("LootTableSeed", random.nextLong());
 								}
 
-								tileentity1.loadWithComponents(processed.nbt, world.registryAccess());
+								loadBlockEntity(tileentity1, processed.nbt, world.registryAccess());
 							}
 						}
 
@@ -494,7 +495,7 @@ public class GottschTemplate extends StructureTemplate {
 								world.setBlock(blockpos4, blockstate3, flags & -2 | 16);
 							}
 
-							world.blockUpdated(blockpos4, blockstate3.getBlock());
+							world.updateNeighborsAt(blockpos4, blockstate3.getBlock());
 						}
 
 						if (pair.getSecond() != null) {
@@ -564,7 +565,6 @@ public class GottschTemplate extends StructureTemplate {
 			if (placementIn.getBoundingBox() == null || placementIn.getBoundingBox().isInside(blockpos)) {
 				CompoundTag CompoundTag = GottschTemplateNew$entityinfo.nbt.copy();
 				Vec3 vector3d1 = GottschTemplateNew$entityinfo.pos; // FORGE: Position will have already been transformed by processEntityInfos
-				Vec3i vec3i = new Vec3i(Mth.floor(vector3d1.x), Mth.floor(vector3d1.y), Mth.floor(vector3d1.z));
 				ListTag ListTag = new ListTag();
 				ListTag.add(DoubleTag.valueOf(vector3d1.x));
 				ListTag.add(DoubleTag.valueOf(vector3d1.y));
@@ -574,9 +574,9 @@ public class GottschTemplate extends StructureTemplate {
 				createEntityIgnoreException(p_237143_1_, CompoundTag).ifPresent((p_242927_6_) -> {
 					float f = p_242927_6_.mirror(placementIn.getMirror());
 					f = f + (p_242927_6_.getYRot() - p_242927_6_.rotate(placementIn.getRotation()));
-					p_242927_6_.moveTo(vector3d1.x, vector3d1.y, vector3d1.z, f, p_242927_6_.getXRot());
+					p_242927_6_.snapTo(vector3d1.x, vector3d1.y, vector3d1.z, f, p_242927_6_.getXRot());
 					if (placementIn.shouldFinalizeEntities() && p_242927_6_ instanceof Mob) {
-						((Mob)p_242927_6_).finalizeSpawn(p_237143_1_, p_237143_1_.getCurrentDifficultyAt(new BlockPos(vec3i)), MobSpawnType.STRUCTURE, (SpawnGroupData)null);
+						((Mob)p_242927_6_).finalizeSpawn(p_237143_1_, p_237143_1_.getCurrentDifficultyAt(BlockPos.containing(vector3d1)), EntitySpawnReason.STRUCTURE, (SpawnGroupData)null);
 					}
 
 					p_237143_1_.addFreshEntityWithPassengers(p_242927_6_);
@@ -586,9 +586,18 @@ public class GottschTemplate extends StructureTemplate {
 
 	}
 
+	private static void loadBlockEntity(BlockEntity blockEntity, CompoundTag nbt, RegistryAccess registries) {
+		try (ProblemReporter.ScopedCollector reporter = new ProblemReporter.ScopedCollector(blockEntity.problemPath(), PROBLEM_LOGGER)) {
+			blockEntity.loadWithComponents(TagValueInput.create(reporter, registries, nbt));
+		}
+	}
+
 	private static Optional<Entity> createEntityIgnoreException(ServerLevelAccessor p_215382_0_, CompoundTag p_215382_1_) {
 		try {
-			return EntityType.create(p_215382_1_, p_215382_0_.getLevel());
+			try (ProblemReporter.ScopedCollector reporter = new ProblemReporter.ScopedCollector(PROBLEM_LOGGER)) {
+				return EntityType.create(TagValueInput.create(reporter, p_215382_0_.registryAccess(), p_215382_1_),
+						p_215382_0_.getLevel(), new EntitySpawnRequest(EntitySpawnReason.STRUCTURE, false));
+			}
 		} catch (Exception exception) {
 			return Optional.empty();
 		}
@@ -603,7 +612,11 @@ public class GottschTemplate extends StructureTemplate {
 	}
 
 	/**
-	 * 
+	 * Loads a structure file's tag. As with vanilla's {@link StructureTemplate#load}, the tag has to be in the current
+	 * format: 26.3 renamed a block state's {@code Name}/{@code Properties} keys to {@code id}/{@code properties}, and an
+	 * older file's palette reads as air, with no error. Pass a file through
+	 * {@code DataFixTypes.STRUCTURE.updateToCurrentVersion(...)} first.
+	 *
 	 * @param tag
 	 * @param markerBlocks
 	 * @param replacementBlocks
@@ -612,29 +625,29 @@ public class GottschTemplate extends StructureTemplate {
 			Map<BlockState, BlockState> replacementBlocks) {
 		this.palettes.clear();
 		this.entities.clear();
-		ListTag ListTag = tag.getList("size", 3);
-		this.size = new BlockPos(ListTag.getInt(0), ListTag.getInt(1), ListTag.getInt(2));
-		ListTag blocksNBT = tag.getList("blocks", 10);
-		if (tag.contains("palettes", 9)) {
-			ListTag palettesNBT2 = tag.getList("palettes", 9);
+		ListTag ListTag = tag.getListOrEmpty("size");
+		this.size = new BlockPos(ListTag.getIntOr(0, 0), ListTag.getIntOr(1, 0), ListTag.getIntOr(2, 0));
+		ListTag blocksNBT = tag.getListOrEmpty("blocks");
+		if (tag.contains("palettes")) {
+			ListTag palettesNBT2 = tag.getListOrEmpty("palettes");
 
 			for(int i = 0; i < palettesNBT2.size(); ++i) {
-				this.loadPalette(getter, palettesNBT2.getList(i), blocksNBT, markerBlocks, replacementBlocks);
+				this.loadPalette(getter, palettesNBT2.getListOrEmpty(i), blocksNBT, markerBlocks, replacementBlocks);
 			}
 		} else {
-			this.loadPalette(getter, tag.getList("palette", 10), blocksNBT, markerBlocks, replacementBlocks);
+			this.loadPalette(getter, tag.getListOrEmpty("palette"), blocksNBT, markerBlocks, replacementBlocks);
 		}
 
-		ListTag ListTag5 = tag.getList("entities", 10);
+		ListTag ListTag5 = tag.getListOrEmpty("entities");
 
 		for(int j = 0; j < ListTag5.size(); ++j) {
-			CompoundTag CompoundTag = ListTag5.getCompound(j);
-			ListTag ListTag3 = CompoundTag.getList("pos", 6);
-			Vec3 vector3d = new Vec3(ListTag3.getDouble(0), ListTag3.getDouble(1), ListTag3.getDouble(2));
-			ListTag ListTag4 = CompoundTag.getList("blockPos", 3);
-			BlockPos blockpos = new BlockPos(ListTag4.getInt(0), ListTag4.getInt(1), ListTag4.getInt(2));
+			CompoundTag CompoundTag = ListTag5.getCompoundOrEmpty(j);
+			ListTag ListTag3 = CompoundTag.getListOrEmpty("pos");
+			Vec3 vector3d = new Vec3(ListTag3.getDoubleOr(0, 0.0D), ListTag3.getDoubleOr(1, 0.0D), ListTag3.getDoubleOr(2, 0.0D));
+			ListTag ListTag4 = CompoundTag.getListOrEmpty("blockPos");
+			BlockPos blockpos = new BlockPos(ListTag4.getIntOr(0, 0), ListTag4.getIntOr(1, 0), ListTag4.getIntOr(2, 0));
 			if (CompoundTag.contains("nbt")) {
-				CompoundTag CompoundTag1 = CompoundTag.getCompound("nbt");
+				CompoundTag CompoundTag1 = CompoundTag.getCompoundOrEmpty("nbt");
 				this.entities.add(new GottschTemplate.EntityInfo(vector3d, blockpos, CompoundTag1));
 			}
 		}
@@ -646,7 +659,7 @@ public class GottschTemplate extends StructureTemplate {
 		GottschTemplate.SimplePalette GottschTemplateNew$basicpalette = new GottschTemplate.SimplePalette();
 
 		for(int i = 0; i < palettes.size(); ++i) {
-			GottschTemplateNew$basicpalette.addMapping(NbtUtils.readBlockState(getter, palettes.getCompound(i)), i);
+			GottschTemplateNew$basicpalette.addMapping(NbtUtils.readBlockState(getter, palettes.getCompoundOrEmpty(i)), i);
 		}
 
 		List<GottschTemplate.BlockInfo> list2 = Lists.newArrayList();
@@ -654,13 +667,13 @@ public class GottschTemplate extends StructureTemplate {
 		List<GottschTemplate.BlockInfo> list1 = Lists.newArrayList();
 
 		for(int j = 0; j < blocks.size(); ++j) {
-			CompoundTag CompoundTag = blocks.getCompound(j);
-			ListTag ListTag = CompoundTag.getList("pos", 3);
-			BlockPos blockPos = new BlockPos(ListTag.getInt(0), ListTag.getInt(1), ListTag.getInt(2));
-			BlockState blockState = GottschTemplateNew$basicpalette.stateFor(CompoundTag.getInt("state"));
+			CompoundTag CompoundTag = blocks.getCompoundOrEmpty(j);
+			ListTag ListTag = CompoundTag.getListOrEmpty("pos");
+			BlockPos blockPos = new BlockPos(ListTag.getIntOr(0, 0), ListTag.getIntOr(1, 0), ListTag.getIntOr(2, 0));
+			BlockState blockState = GottschTemplateNew$basicpalette.stateFor(CompoundTag.getIntOr("state", 0));
 			CompoundTag CompoundTag1;
 			if (CompoundTag.contains("nbt")) {
-				CompoundTag1 = CompoundTag.getCompound("nbt");
+				CompoundTag1 = CompoundTag.getCompoundOrEmpty("nbt");
 			} else {
 				CompoundTag1 = null;
 			}

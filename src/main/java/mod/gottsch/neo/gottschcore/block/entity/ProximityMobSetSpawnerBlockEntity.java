@@ -23,13 +23,10 @@ import mod.gottsch.neo.gottschcore.size.IntegerRange;
 import mod.gottsch.neo.gottschcore.spatial.Coords;
 import mod.gottsch.neo.gottschcore.spatial.ICoords;
 import mod.gottsch.neo.gottschcore.util.SpawnUtil;
+import com.mojang.serialization.Codec;
 import net.minecraft.core.BlockPos;
-import net.minecraft.core.HolderLookup;
-import net.minecraft.nbt.CompoundTag;
-import net.minecraft.nbt.ListTag;
-import net.minecraft.nbt.StringTag;
-import net.minecraft.nbt.Tag;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.resources.Identifier;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.entity.*;
@@ -38,6 +35,8 @@ import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.entity.BlockEntityType;
 import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.level.storage.ValueInput;
+import net.minecraft.world.level.storage.ValueOutput;
 
 import java.util.ArrayList;
 import java.util.Iterator;
@@ -51,10 +50,10 @@ public class ProximityMobSetSpawnerBlockEntity extends AbstractProximityBlockEnt
     public static final String MIN_MOBS = "minMobs";
     public static final String MAX_MOBS = "maxMobs";
 
-    private static final ResourceLocation DEFAULT_MOB = ResourceLocation.parse("minecraft:zombie");
+    private static final Identifier DEFAULT_MOB = Identifier.parse("minecraft:zombie");
 
-    private ResourceLocation mobSetName;
-    private List<ResourceLocation> mobSetNames;
+    private Identifier mobSetName;
+    private List<Identifier> mobSetNames;
     private IntegerRange mobSizeRange;
 
     public ProximityMobSetSpawnerBlockEntity(Supplier<BlockEntityType<?>> type, BlockPos pos, BlockState state) {
@@ -73,59 +72,42 @@ public class ProximityMobSetSpawnerBlockEntity extends AbstractProximityBlockEnt
         super(type, pos, state, proximity);
     }
 
-    public void loadAdditional(CompoundTag tag, HolderLookup.Provider registries) {
-        super.loadAdditional(tag, registries);
+    @Override
+    public void loadAdditional(ValueInput input) {
+        super.loadAdditional(input);
 
         try {
-            Optional.ofNullable(tag.getString(MOBSET_NAME))
+            input.getString(MOBSET_NAME)
                     .filter(str -> !str.isEmpty())
-                    .map(ResourceLocation::parse)
+                    .map(Identifier::parse)
                     .ifPresent(this::setMobSetName);
 
-            if (tag.contains(MOBSET_NAMES, Tag.TAG_LIST)) {
-                ListTag listTag = tag.getList(MOBSET_NAMES, Tag.TAG_STRING);
-                listTag.stream()
-                        .map(Tag::getAsString)
-                        .filter(str -> !str.isEmpty())
-                        .map(ResourceLocation::parse)
-                        .forEach(this.getMobSetNames()::add);
-            }
+            input.listOrEmpty(MOBSET_NAMES, Codec.STRING).stream()
+                    .filter(str -> !str.isEmpty())
+                    .map(Identifier::parse)
+                    .forEach(this.getMobSetNames()::add);
 
-            int min = tag.contains(MIN_MOBS) ? tag.getInt(MIN_MOBS) : 1;
-            int max = tag.contains(MAX_MOBS) ? tag.getInt(MAX_MOBS) : 1;
+            int min = input.getIntOr(MIN_MOBS, 1);
+            int max = input.getIntOr(MAX_MOBS, 1);
             this.mobSizeRange = new IntegerRange(min, max);
-
-            /*
-             * load the proximity again AFTER super.load() because GottschCore 2.5.0
-             * has a bug in which it cannot find the proximity value because it is attempting
-             * to load it incorrectly:
-             *    if (tag.contains("proximity", 8)) {... }
-             * in this case, the value of 8 represents a StringTag, but proximity is a DoubleTag.
-             */
-            if (tag.contains(PROXIMITY_TAG)) {
-                setProximity(tag.getDouble(PROXIMITY_TAG));
-            }
-
         } catch (Exception e) {
-            GottschCore.LOGGER.error("error reading ProximityMobSetSpawnerBlockEntity properties from tag:", e);
+            GottschCore.LOGGER.error("error reading ProximityMobSetSpawnerBlockEntity properties:", e);
         }
     }
 
-    protected void saveAdditional(CompoundTag tag, HolderLookup.Provider registries) {
-        super.saveAdditional(tag, registries);
+    @Override
+    protected void saveAdditional(ValueOutput output) {
+        super.saveAdditional(output);
         try {
             if (getMobSetName() != null) {
-                tag.putString(MOBSET_NAME, getMobSetName().toString());
+                output.putString(MOBSET_NAME, getMobSetName().toString());
             }
             if (getMobSetNames() != null && !getMobSetNames().isEmpty()) {
-                ListTag list = new ListTag();
-                getMobSetNames().forEach(name -> {
-                    list.add(StringTag.valueOf(name.toString()));
-                });
-                tag.put(MOBSET_NAMES, list);
+                ValueOutput.TypedOutputList<String> list = output.list(MOBSET_NAMES, Codec.STRING);
+                getMobSetNames().forEach(name -> list.add(name.toString()));
             }
-            tag.putInt(MIN_MOBS, this.getMobSizeRange().getMin());
-            tag.putInt(MAX_MOBS, this.getMobSizeRange().getMax());
+            output.putInt(MIN_MOBS, this.getMobSizeRange().getMin());
+            output.putInt(MAX_MOBS, this.getMobSizeRange().getMax());
 
 
         } catch (Exception e) {
@@ -135,7 +117,7 @@ public class ProximityMobSetSpawnerBlockEntity extends AbstractProximityBlockEnt
     }
 
     private void defaultMobSpawnerSettings() {
-        setMobSetName(ResourceLocation.fromNamespaceAndPath("minecraft", "small_zombie_group"));
+        setMobSetName(Identifier.fromNamespaceAndPath("minecraft", "small_zombie_group"));
         this.setMobSizeRange(new IntegerRange(1, 1));
         this.setProximity(5.0);
     }
@@ -180,17 +162,17 @@ public class ProximityMobSetSpawnerBlockEntity extends AbstractProximityBlockEnt
         int numberOfMobs = RandomHelper.randomInt(random, this.getMobSizeRange().getMin(), this.getMobSizeRange().getMax());
 
         // resolve which mob set to use: an explicit single set, else a random pick from the list (deferred to trigger time)
-        ResourceLocation selectedMobSet = selectMobSetName(random);
+        Identifier selectedMobSet = selectMobSetName(random);
 
         MobSetDataRegistry.get(selectedMobSet).ifPresent(data -> {
-            WeightedCollection<Integer, ResourceLocation> collection = new WeightedCollection<>();
+            WeightedCollection<Integer, Identifier> collection = new WeightedCollection<>();
             data.getMobs().forEach(weightedMob -> collection.add(weightedMob.weight(), weightedMob.id()));
 
             // for the number of mobs
             for (int i = 0; i < numberOfMobs; i++) {
-                ResourceLocation mobName = Optional.ofNullable(collection.next()).orElse(DEFAULT_MOB);
+                Identifier mobName = Optional.ofNullable(collection.next()).orElse(DEFAULT_MOB);
 
-                EntityType.byString(mobName.toString()).ifPresentOrElse(entityType ->
+                BuiltInRegistries.ENTITY_TYPE.getOptional(mobName).ifPresentOrElse(entityType ->
                                 // spawnMob() creates, positions and finalizes the mob; spawnAndAddMob() adds it to the world.
                                 SpawnUtil.spawnAndAddMob(level, random, (EntityType<? extends LivingEntity>) entityType, blockCoords),
                         () -> {
@@ -209,11 +191,11 @@ public class ProximityMobSetSpawnerBlockEntity extends AbstractProximityBlockEnt
      * trigger time so a regenerated/revisited structure can spawn a different set. Returns null
      * if none is configured.
      */
-    private ResourceLocation selectMobSetName(RandomSource random) {
+    private Identifier selectMobSetName(RandomSource random) {
         if (getMobSetName() != null) {
             return getMobSetName();
         }
-        List<ResourceLocation> names = getMobSetNames();
+        List<Identifier> names = getMobSetNames();
         if (names != null && !names.isEmpty()) {
             return names.get(random.nextInt(names.size()));
         }
@@ -227,19 +209,19 @@ public class ProximityMobSetSpawnerBlockEntity extends AbstractProximityBlockEnt
         this.getLevel().removeBlockEntity(this.getBlockPos());
     }
 
-    public ResourceLocation getMobSetName() {
+    public Identifier getMobSetName() {
         return mobSetName;
     }
 
-    public void setMobSetName(ResourceLocation mobSetName) {
+    public void setMobSetName(Identifier mobSetName) {
         this.mobSetName = mobSetName;
     }
 
-    public List<ResourceLocation> getMobSetNames() {
+    public List<Identifier> getMobSetNames() {
         return mobSetNames != null ? mobSetNames : (mobSetNames = new ArrayList<>());
     }
 
-    public void setMobSetNames(List<ResourceLocation> mobSetNames) {
+    public void setMobSetNames(List<Identifier> mobSetNames) {
         this.mobSetNames = mobSetNames;
     }
 

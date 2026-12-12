@@ -23,11 +23,12 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.resources.ResourceKey;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.world.level.Level;
 
 import javax.annotation.concurrent.Immutable;
 import java.util.Objects;
+import java.util.Optional;
 
 /**
  * An immutable x/y/z coordinate that also carries a dimension key.
@@ -68,7 +69,7 @@ public class DimensionCoords extends Coords {
     @Override
     public CompoundTag save(CompoundTag tag) {
         super.save(tag);
-        tag.putString("dimension", dimension.location().toString());
+        tag.putString("dimension", dimension.identifier().toString());
         return tag;
     }
 
@@ -80,8 +81,9 @@ public class DimensionCoords extends Coords {
     public ICoords load(CompoundTag tag) {
         ICoords base = super.load(tag);
         ResourceKey<Level> dim = Level.OVERWORLD;
-        if (tag.contains("dimension")) {
-            dim = ResourceKey.create(Registries.DIMENSION, ResourceLocation.parse(tag.getString("dimension")));
+        Optional<String> saved = tag.getString("dimension");
+        if (saved.isPresent()) {
+            dim = ResourceKey.create(Registries.DIMENSION, Identifier.parse(saved.get()));
         }
         return new DimensionCoords(dim, base.getX(), base.getY(), base.getZ());
     }
@@ -104,12 +106,12 @@ public class DimensionCoords extends Coords {
 
     @Override
     public String toString() {
-        return "DimensionCoords [dimension=" + dimension.location()
+        return "DimensionCoords [dimension=" + dimension.identifier()
                 + ", x=" + getX() + ", y=" + getY() + ", z=" + getZ() + "]";
     }
 
     @Override
     public String toShortString() {
-        return dimension.location() + " " + getX() + " " + getY() + " " + getZ();
+        return dimension.identifier() + " " + getX() + " " + getY() + " " + getZ();
     }
 }

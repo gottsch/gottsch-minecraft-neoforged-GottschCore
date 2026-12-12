@@ -279,7 +279,7 @@ class WeightedGrowthTest {
     void anEntityEntryRoundTrips() {
         DecorationRule rule = new DecorationRule(0.35F, List.of(
                 WeightedGrowth.of(Blocks.FERN, 1),
-                WeightedGrowth.ofEntity(net.minecraft.resources.ResourceLocation.fromNamespaceAndPath(
+                WeightedGrowth.ofEntity(net.minecraft.resources.Identifier.fromNamespaceAndPath(
                         "dungeons2", "violet_fungus"), 2)));
         JsonElement encoded = DecorationRule.CODEC
                 .encodeStart(JsonOps.INSTANCE, rule)
@@ -299,7 +299,7 @@ class WeightedGrowthTest {
     void anEntityEntryTakesItsShareOfTheDraw() {
         List<WeightedGrowth> palette = List.of(
                 WeightedGrowth.of(Blocks.FERN, 9),
-                WeightedGrowth.ofEntity(net.minecraft.resources.ResourceLocation.fromNamespaceAndPath(
+                WeightedGrowth.ofEntity(net.minecraft.resources.Identifier.fromNamespaceAndPath(
                         "dungeons2", "shrieker"), 1));
         RandomSource random = RandomSource.create(0xF0E1L);
         int entities = 0;
