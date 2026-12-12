@@ -35,7 +35,7 @@ public class Config extends AbstractConfig {
 	private static void registerCommonConfigs(ModContainer modContainer) {
 		ModConfigSpec.Builder COMMON_BUILDER = new ModConfigSpec.Builder();
 		CommonConfig.LOGGING = new Logging(COMMON_BUILDER);
-		modContainer.registerConfig(ModConfig.Type.LOCAL, COMMON_BUILDER.build());
+		modContainer.registerConfig(ModConfig.Type.COMMON, COMMON_BUILDER.build());
 	}
 	
 	private static void init() {

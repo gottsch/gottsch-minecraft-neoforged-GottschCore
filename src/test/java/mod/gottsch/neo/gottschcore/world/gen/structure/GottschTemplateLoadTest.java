@@ -55,12 +55,12 @@ class GottschTemplateLoadTest {
     void loadsBlocksAndCollectsMarkers() throws CommandSyntaxException {
         check(TagParser.parseCompoundFully("""
                 {size:[2,3,4],
-                 palette:[{id:"minecraft:stone"},{id:"minecraft:chest",properties:{facing:"east"}}],
+                 palette:[{Name:"minecraft:stone"},{Name:"minecraft:chest",Properties:{facing:"east"}}],
                  blocks:[{pos:[0,0,0],state:0},{pos:[1,2,3],state:1,nbt:{id:"minecraft:chest",custom:"x"}}],
                  entities:[]}"""));
     }
 
-    /** A 1.21.1 file names its palette entries "Name"/"Properties"; unfixed, every one of them reads as air. */
+    /** The path a file saved by 1.21.1 should take. */
     @Test
     void a1211FileLoadsOnceDataFixed() throws CommandSyntaxException {
         CompoundTag old = TagParser.parseCompoundFully("""

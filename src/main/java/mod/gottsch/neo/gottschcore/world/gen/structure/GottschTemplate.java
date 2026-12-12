@@ -596,7 +596,7 @@ public class GottschTemplate extends StructureTemplate {
 		try {
 			try (ProblemReporter.ScopedCollector reporter = new ProblemReporter.ScopedCollector(PROBLEM_LOGGER)) {
 				return EntityType.create(TagValueInput.create(reporter, p_215382_0_.registryAccess(), p_215382_1_),
-						p_215382_0_.getLevel(), new EntitySpawnRequest(EntitySpawnReason.STRUCTURE, false));
+						p_215382_0_.getLevel(), EntitySpawnReason.STRUCTURE);
 			}
 		} catch (Exception exception) {
 			return Optional.empty();
@@ -613,8 +613,7 @@ public class GottschTemplate extends StructureTemplate {
 
 	/**
 	 * Loads a structure file's tag. As with vanilla's {@link StructureTemplate#load}, the tag has to be in the current
-	 * format: 26.3 renamed a block state's {@code Name}/{@code Properties} keys to {@code id}/{@code properties}, and an
-	 * older file's palette reads as air, with no error. Pass a file through
+	 * format, and a block it can't read becomes air with no error. Pass an older file through
 	 * {@code DataFixTypes.STRUCTURE.updateToCurrentVersion(...)} first.
 	 *
 	 * @param tag

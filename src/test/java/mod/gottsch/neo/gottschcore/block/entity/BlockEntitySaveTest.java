@@ -32,7 +32,7 @@ import net.minecraft.server.Bootstrap;
 import net.minecraft.util.ProblemReporter;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.entity.BlockEntity;
-import net.minecraft.world.level.block.entity.BlockEntityTypes;
+import net.minecraft.world.level.block.entity.BlockEntityType;
 import net.minecraft.world.level.storage.TagValueInput;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
@@ -57,7 +57,7 @@ class BlockEntitySaveTest {
     /** the chest type only stands in for a consuming mod's registered type */
     private static class Marker extends StructureMobSetBlockEntity {
         Marker() {
-            super(BlockEntityTypes.CHEST, POS, Blocks.CHEST.defaultBlockState());
+            super(BlockEntityType.CHEST, POS, Blocks.CHEST.defaultBlockState());
         }
     }
 
@@ -69,7 +69,7 @@ class BlockEntitySaveTest {
     }
 
     private static ProximityMobSetSpawnerBlockEntity mobSetSpawner() {
-        return new ProximityMobSetSpawnerBlockEntity(BlockEntityTypes.CHEST, POS, Blocks.CHEST.defaultBlockState());
+        return new ProximityMobSetSpawnerBlockEntity(BlockEntityType.CHEST, POS, Blocks.CHEST.defaultBlockState());
     }
 
     private static void load(BlockEntity entity, CompoundTag tag) {
@@ -132,12 +132,12 @@ class BlockEntitySaveTest {
     @Test
     void spawnerRoundTrip() {
         ProximitySpawnerBlockEntity saved =
-                new ProximitySpawnerBlockEntity(BlockEntityTypes.CHEST, POS, Blocks.CHEST.defaultBlockState(), 6.0D);
+                new ProximitySpawnerBlockEntity(BlockEntityType.CHEST, POS, Blocks.CHEST.defaultBlockState(), 6.0D);
         saved.setMobName(Identifier.parse("minecraft:husk"));
         saved.setMobNum(new DoubleRange(2, 5));
 
         ProximitySpawnerBlockEntity loaded =
-                new ProximitySpawnerBlockEntity(BlockEntityTypes.CHEST, POS, Blocks.CHEST.defaultBlockState());
+                new ProximitySpawnerBlockEntity(BlockEntityType.CHEST, POS, Blocks.CHEST.defaultBlockState());
         load(loaded, saved.saveWithoutMetadata(registries));
 
         assertEquals(6.0D, loaded.getProximity());
